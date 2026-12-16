@@ -462,6 +462,8 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
     const bx = W - 0.012 - 0.028 - 0.6; // booklet centre in lid space
     return {
       rect, hull: hull2d(pts),
+      // exact front outline of the case (top-left, top-right, bottom-right, bottom-left)
+      front: [[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]].map(([x, y]) => { const q = toScreen(k.body, x, y, T / 2); return [q.x, q.y]; }),
       num: toScreen(k.lid, bx - 0.5, 0.57, 0.0),
       sticker: toScreen(k.lid, bx - 0.6 + 1.2 * 0.82, 0.6 - 1.2 * 0.55, 0.0),
       disc: toScreen(k.discG, 0.36, -0.32, 0.004),

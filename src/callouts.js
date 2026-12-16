@@ -66,6 +66,35 @@ export function contourPath(poly, pad = 10, seed = 1, turns = 1.25) {
   return d;
 }
 
+// pencil loop that traces a quad's exact outline: straight edges, sharp corners, a slight hand wobble,
+// running a little past one full turn so the start and end overlap like a real pencil stroke
+export function squarePath(quad, pad = 8, seed = 1, turns = 1.12) {
+  const rnd = (k) => { const x = Math.sin(seed * 91.7 + k * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  let cx = 0, cy = 0; quad.forEach(([x, y]) => { cx += x; cy += y; }); cx /= 4; cy /= 4;
+  // offset every edge outward by pad, then intersect neighbouring edges so corners stay square
+  const lines = quad.map((a, i) => { const b = quad[(i + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    let nx = dy / l, ny = -dx / l; if ((a[0] - cx) * nx + (a[1] - cy) * ny < 0) { nx = -nx; ny = -ny; }
+    return [[a[0] + nx * pad, a[1] + ny * pad], [dx, dy]]; });
+  const pts = lines.map((L, i) => { const P = lines[(i + 3) % 4], [p, r] = P, [q, s2] = L;
+    const den = r[0] * s2[1] - r[1] * s2[0]; if (Math.abs(den) < 1e-6) return q;
+    const t = ((q[0] - p[0]) * s2[1] - (q[1] - p[1]) * s2[0]) / den; return [p[0] + r[0] * t, p[1] + r[1] * t]; });
+  const per = pts.reduce((a, p, i) => a + Math.hypot(pts[(i + 1) % 4][0] - p[0], pts[(i + 1) % 4][1] - p[1]), 0);
+  const start = Math.floor(rnd(1) * 4), out = [];
+  let k = 0, done = 0; const total = per * turns, step = 14;
+  for (let e = start; done < total; e++) {
+    const a = pts[e % 4], b = pts[(e + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, n = Math.max(1, Math.round(l / step));
+    for (let j = 0; j <= n && done <= total; j++, k++) {
+      const t = j / n, g = done / total;
+      // gentle wobble along the normal, and a slow drift so the second turn lands beside the first
+      const off = pad * (0.18 * Math.sin(k * 0.37 + seed) + 0.1 * Math.sin(k * 1.3 + seed * 2) + (g - 0.5) * 0.7);
+      out.push([a[0] + (b[0] - a[0]) * t + nx * off, a[1] + (b[1] - a[1]) * t + ny * off]);
+      if (j < n) done += l / n;
+    }
+  }
+  return 'M' + out.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
+}
+
 export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'callouts__svg'); svg.setAttribute('aria-hidden', 'true');
@@ -77,11 +106,11 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   let boilT = null, boilK = 0, hovI = -1, hovOn = false;
   function drawHover() {
     if (hovI < 0) return;
-    const A = shelf.anchors(hovI); if (!A?.hull) return;
+    const A = shelf.anchors(hovI); if (!A?.front) return;
     const k = boilK % 3, j = (n) => Math.sin(hovI * 5.3 + k * 2.1 + n) * 1.4;
-    const shift = (dx, dy) => A.hull.map(([x, y]) => [x + dx, y + dy]);
-    loop.setAttribute('d', contourPath(shift(j(1), j(2)), 9, hovI * 2.3 + 5 + k * 0.37, 1.22));
-    loop2.setAttribute('d', contourPath(shift(j(3), j(4)), 17, hovI * 3.1 + 11 + k * 0.53, 1.08));
+    const shift = (dx, dy) => A.front.map(([x, y]) => [x + dx, y + dy]);
+    loop.setAttribute('d', squarePath(shift(j(1), j(2)), 6, hovI * 2.3 + 5 + k * 0.37, 1.14));
+    loop2.setAttribute('d', squarePath(shift(j(3), j(4)), 12, hovI * 3.1 + 11 + k * 0.53, 1.06));
   }
   function hover(i) {
     if (i === hovI && hovOn) return;
