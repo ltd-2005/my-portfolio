@@ -323,7 +323,7 @@ export async function createShelf({ canvas, roomCanvas, items, tier, baked, onRe
 
   const FLOOR_Y = -0.98;
   // a dark walnut table top the cases cast their shadows on; it melts into the dark at the back and sides
-  const TABLE_FRONT = 1.5, TABLE_DEPTH = 8, TABLE_W = 17;
+  const TABLE_FRONT = 1.5, TABLE_DEPTH = 9.4, TABLE_W = 17;
   const tx = texturesFrom(await (baked || null), tier.level), wood = tx.wood;
   const table = new THREE.Group(); table.rotation.y = -0.16; table.position.x = 0.4; scene.add(table);
   const top = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, TABLE_DEPTH), new THREE.MeshPhysicalMaterial({
