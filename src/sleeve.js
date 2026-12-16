@@ -9,7 +9,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const FIG = ['First screen', 'Further down', 'A closer look'];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function createSleeve({ root, items, onClose, onChange }) {
+export function createSleeve({ root, items, onClose, onChange, coverOf }) {
   const page = root.querySelector('.sleeve__page');
   const body = root.querySelector('.sleeve__body');
   const num = root.querySelector('[data-num]');
@@ -58,8 +58,21 @@ export function createSleeve({ root, items, onClose, onChange }) {
         <div class="pj__cta">${visit}</div>
       </div>
       <div class="pj__shots">${shotsHTML(c)}</div>
-      <button type="button" class="pj__next" data-next><span class="pj__nk">Next on the shelf</span><span class="pj__nn"><i style="background:${esc(nx.tone)}"></i>${esc(nx.name)} →</span></button>
+      <section class="pj__next" data-nextwrap>
+        <button type="button" class="pj__nx" data-next aria-label="Next on the shelf: ${esc(nx.name)}">
+          <span class="pj__nk">Next on the shelf</span>
+          <span class="pj__nn">${esc(nx.name)} <span aria-hidden="true">→</span></span>
+          <span class="pj__nm">Nº ${pad(((i + 1) % items.length) + 1)} · ${esc(nx.kind)}</span>
+          <span class="pj__case" aria-hidden="true"><span class="pj__spine"></span><span class="pj__cover"><img src="${esc(nx.shots[0].replace('.webp', '-sm.webp'))}" alt="" decoding="async"></span><i class="pj__lid"></i></span>
+        </button>
+      </section>
     </article>`;
+    const src = coverOf?.((i + 1) % items.length);
+    if (src?.width) {
+      const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
+      cv.getContext('2d').drawImage(src, 0, 0);
+      body.querySelector('.pj__cover').replaceChildren(cv);
+    }
     body.scrollTop = 0;
     animateIn();
   }
@@ -76,7 +89,13 @@ export function createSleeve({ root, items, onClose, onChange }) {
     gsap.fromTo(art.querySelectorAll('.pj__about > *'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, delay: 0.35 });
     // screenshots unmask and get annotated as they scroll into view
     io?.disconnect();
-    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); revealFig(e.target); } }), { root: body, threshold: 0.25 });
+    io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      if ('nextwrap' in e.target.dataset) e.target.classList.add('is-in'); else revealFig(e.target);
+    }), { root: body, threshold: 0.25 });
+    const nw = art.querySelector('[data-nextwrap]');
+    if (nw) io.observe(nw);
     art.querySelectorAll('[data-fig]').forEach((f) => { gsap.set(f.querySelector('.shot__frame'), { clipPath: 'inset(18% 18% 18% 18%)' }); gsap.set(f.querySelectorAll('.x, .fig > span'), { autoAlpha: 0 }); io.observe(f); });
   }
 

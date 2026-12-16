@@ -55,7 +55,7 @@ function closeMore() {
 $('[data-hero-back]').textContent = PROFILE.heroBack;
 $('[data-hero-front]').textContent = PROFILE.heroFront;
 $('.statement__text').textContent = STATEMENT;
-$('.about__text').textContent = `${PROFILE.name} designs and builds motion-rich websites from a reference, a brief and a lot of measuring. Every site here started as a study of something great and ended as its own thing, tuned until it scrolls like glass on a laptop and a phone.`;
+$('.about__text').textContent = `I design and build motion-rich websites from a reference, a brief and a lot of measuring. Every site here started as a study of something great and ended as its own thing, tuned until it scrolls like glass on a laptop and a phone.`;
 $('[data-credit]').textContent = CREDITS;
 $('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k">${esc(p.k)}</span></li>`).join('');
@@ -69,7 +69,7 @@ if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swi
 // ---------- clock ----------
 function tick() {
   const t = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: PROFILE.tz }).format(new Date());
-  $$('[data-clock]').forEach((el) => { el.textContent = `${PROFILE.town.toUpperCase()} ${t}`; });
+  $$('[data-clock]').forEach((el) => { el.textContent = `${t} GMT+7`; });
 }
 tick(); setInterval(tick, 20000);
 
@@ -95,7 +95,7 @@ function setSpec(i, animate = true) {
 }
 
 const sleeve = createSleeve({
-  root: $('#sleeve'), items: CHANNELS,
+  root: $('#sleeve'), items: CHANNELS, coverOf: (i) => shelf?.cover(i),
   onChange: (i) => { shelf?.focus(i, { instant: true }); setSpec(i, false); },
   onClose: (i) => {
     shelf?.resume();
@@ -112,6 +112,7 @@ async function bootShelf() {
       onFocus: (i) => { callouts?.hide(); setSpec(i); },
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
+      onHover: (i) => callouts?.hover(i),
     });
     callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS, avoidEl: $('.hero__foot') });
     window.__shelf = shelf;

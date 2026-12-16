@@ -14,7 +14,7 @@ The 3D scene picks a quality level for your device. You can override it with `?q
 
 ## How it's built
 
-Vite, three.js, GSAP with ScrollTrigger, and Lenis for the scroll, all running off one animation clock. The type is Geist and Geist Mono. There's no framework and no backend; it's plain ES modules that build to a static folder.
+Vite, three.js, GSAP with ScrollTrigger, and Lenis for the scroll, all running off one animation clock. The type is Instrument Serif for the big words and Instrument Sans for everything else (add `?font=2` for Geist, or `?font=3` for Bricolage Grotesque with Inter Tight). There's no framework and no backend; it's plain ES modules that build to a static folder.
 
 Nothing on the shelf is a downloaded model. Each case is built in code from its real parts: a black tray, a disc on a hub, a clear lid on a hinge with tabs holding the booklet, and a spine card. The booklet cover, disc label and spine are drawn on canvases from each site's own screenshots when the page loads. The lid is two layers, a faint tint and a reflection pass, so it reads as plastic without washing out the print. A warm spotlight with real shadows, a cool rim light and a cone of dusty light do the rest.
 

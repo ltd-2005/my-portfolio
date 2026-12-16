@@ -31,8 +31,14 @@ export function pickTier() {
 }
 
 // ---------- print: booklet cover, disc label, spine card ----------
-const SANS = '"Geist Variable", system-ui, sans-serif';
-const MONO = '"Geist Mono Variable", ui-monospace, monospace';
+// fonts come from the page's CSS variables, so the prints follow the chosen pairing
+let SANS = 'system-ui, sans-serif', MONO = 'system-ui, sans-serif', DW = 500;
+function readFonts() {
+  const cs = getComputedStyle(document.documentElement);
+  SANS = cs.getPropertyValue('--display').trim() || SANS;
+  MONO = cs.getPropertyValue('--text').trim() || MONO;
+  DW = cs.getPropertyValue('--dw').trim() || 500;
+}
 
 function coverFit(g, img, x, y, w, h, focusY = 0) {
   const r = Math.max(w / img.width, h / img.height);
@@ -64,9 +70,9 @@ function drawCover(cv, c, i, n, img) {
   // top strip: catalogue number
   g.fillStyle = 'rgba(14,13,12,.82)'; g.fillRect(0, 0, S, S * 0.07);
   g.fillStyle = '#ede9e3'; g.textBaseline = 'middle';
-  g.font = `500 ${S * 0.026}px ${MONO}`;
+  g.font = `500 ${S * 0.026}px ${MONO}`; if (g.letterSpacing !== undefined) g.letterSpacing = `${S * 0.003}px`;
   g.fillText(`Nº ${pad(i + 1)} / ${pad(n)}`, p, S * 0.036);
-  g.textAlign = 'right'; g.fillText('ĐẠT × WORKS', S - p, S * 0.036); g.textAlign = 'left';
+  g.textAlign = 'right'; g.fillText('MY WORKS', S - p, S * 0.036); g.textAlign = 'left';
   // sticker
   const sx = S * 0.82, sy = S * 0.55, sr = S * 0.085;
   g.fillStyle = '#8fa9e8'; g.beginPath(); g.arc(sx, sy, sr, 0, Math.PI * 2); g.fill();
@@ -78,7 +84,7 @@ function drawCover(cv, c, i, n, img) {
   g.fillRect(p, ih + S * 0.035, S - p * 2, Math.max(1, S / 512));
   g.fillStyle = '#ede9e3'; g.textBaseline = 'alphabetic';
   const name = c.name.toUpperCase();
-  const fs = fitFont(g, name, 500, SANS, S * 0.15, S - p * 2, S * 0.05);
+  const fs = fitFont(g, name, DW, SANS, S * 0.15, S - p * 2, S * 0.05);
   g.save(); g.translate(p - fs * 0.04, ih + S * 0.06 + fs * 0.78);
   if (g.letterSpacing !== undefined) g.letterSpacing = `${-fs * 0.05}px`;
   g.fillText(name, 0, 0); g.restore();
@@ -99,7 +105,7 @@ function drawDisc(cv, c, img) {
   gr.addColorStop(0, 'rgba(11,10,9,.15)'); gr.addColorStop(0.75, 'rgba(11,10,9,.25)'); gr.addColorStop(1, 'rgba(11,10,9,.8)');
   g.fillStyle = gr; g.fillRect(0, 0, S, S);
   // rim text
-  const txt = `${c.name} · ${c.kind} · ${c.place} · ĐẠT × WORKS · `.toUpperCase();
+  const txt = `${c.name} · ${c.kind} · ${c.place} · MY WORKS · `.toUpperCase();
   g.fillStyle = 'rgba(237,233,227,.9)'; g.font = `500 ${S * 0.03}px ${MONO}`; g.textBaseline = 'middle'; g.textAlign = 'center';
   const rr = r * 0.88, step = (S * 0.03 * 0.66) / rr;
   let a = -Math.PI / 2;
@@ -122,9 +128,9 @@ function drawSpine(cv, c, i) {
   g.save(); g.translate(w / 2, h * 0.09); g.rotate(Math.PI / 2);
   g.fillStyle = '#ede9e3'; g.textBaseline = 'middle';
   g.font = `500 ${w * 0.42}px ${MONO}`; g.fillText(pad(i + 1), 0, 0);
-  g.font = `500 ${w * 0.5}px ${SANS}`; g.fillText(c.name.toUpperCase(), w * 1.3, 0);
+  g.font = `${DW} ${w * 0.5}px ${SANS}`; g.fillText(c.name.toUpperCase(), w * 1.3, 0);
   g.font = `400 ${w * 0.3}px ${MONO}`; g.fillStyle = 'rgba(237,233,227,.6)';
-  g.textAlign = 'right'; g.fillText('ĐẠT × WORKS', h * 0.88, 0);
+  g.textAlign = 'right'; g.fillText('MY WORKS', h * 0.88, 0);
   g.restore();
 }
 
@@ -140,15 +146,15 @@ function sharedParts() {
   const hubMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1c20, roughness: 0.3, clearcoat: 0.5 });
   // the clear lid is two layers: a faint tinted body whose edges thicken at grazing angles,
   // plus a reflection-only layer added on top so the highlights stay bright
-  const clear = new THREE.MeshPhysicalMaterial({ color: 0xd8e0ea, roughness: 0.2, metalness: 0, specularIntensity: 0.25, transparent: true, opacity: 0.08, depthWrite: false });
+  const clear = new THREE.MeshPhysicalMaterial({ color: 0x0e1014, roughness: 0.12, metalness: 0, specularIntensity: 0.15, transparent: true, opacity: 0.03, depthWrite: false });
   clear.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
-       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.5);
-       gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.55, 0.0, 0.85);`);
+       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 4.0);
+       gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.4, 0.0, 0.7);`);
   };
-  const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.16, metalness: 0, specularIntensity: 0.6,
-    envMapIntensity: 0.8, depthWrite: false, transparent: true, ...ADD });
+  const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.07, metalness: 0, specularIntensity: 0.45,
+    envMapIntensity: 0.5, depthWrite: false, transparent: true, ...ADD });
   const silver = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.18, metalness: 1 });
   const paper = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 0.9 });
   const ink = new THREE.MeshStandardMaterial({ color: 0x141210, roughness: 0.85 });
@@ -192,7 +198,7 @@ function buildCase(parts, c, i, n, coverSize) {
   const lidMesh = new THREE.Mesh(geo.lid, parts.clear); lidMesh.position.x = W / 2 - 0.012; lidMesh.renderOrder = 2; lid.add(lidMesh);
   const lidShine = new THREE.Mesh(geo.lid, parts.shine); lidShine.position.copy(lidMesh.position); lidShine.renderOrder = 3; lid.add(lidShine);
   const bookletMats = [parts.paper, parts.paper, parts.paper, parts.paper,
-    new THREE.MeshStandardMaterial({ map: cover.tex, roughness: 0.55 }), parts.ink];
+    new THREE.MeshStandardMaterial({ map: cover.tex, roughness: 0.72, envMapIntensity: 0.6 }), parts.ink];
   const booklet = new THREE.Mesh(geo.booklet, bookletMats);
   booklet.position.set(W - 0.012 - 0.028 - 0.6, 0, -0.011); booklet.castShadow = true; booklet.receiveShadow = true; lid.add(booklet);
   for (const y of [0.36, -0.36]) {
@@ -213,13 +219,53 @@ function buildCase(parts, c, i, n, coverSize) {
   body.traverse((o) => { if (o.isMesh) o.userData.index = i; });
   return {
     group, body, lid, discG, cover, disc, c, i,
-    st: { open: 0, out: 0, dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1 },
+    st: { open: 0, out: 0, dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1, hov: 0 },
     async paint(loadImg) {
       const [a, b] = await Promise.all([loadImg(c.shots[0]), loadImg(c.shots[1] || c.shots[0])]);
       if (a) { drawCover(cover.cv, c, i, n, a); cover.tex.needsUpdate = true; }
       if (b) { drawDisc(disc.cv, c, b); disc.tex.needsUpdate = true; }
     },
   };
+}
+
+// walnut: warm dark base, long wavy grain, a few darker pores; alpha fades the back and the sides
+function woodTextures() {
+  const W2 = 2048, H2 = 1024;
+  const c = document.createElement('canvas'); c.width = W2; c.height = H2;
+  const g = c.getContext('2d');
+  g.fillStyle = '#2b1d14'; g.fillRect(0, 0, W2, H2);
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < 900; k++) {
+    const y0 = rnd() * H2, amp = 4 + rnd() * 16, fr = 0.002 + rnd() * 0.004, ph = rnd() * 6.28;
+    const light = rnd() < 0.5;
+    g.strokeStyle = light ? `rgba(120,82,52,${0.05 + rnd() * 0.12})` : `rgba(14,8,5,${0.08 + rnd() * 0.18})`;
+    g.lineWidth = 0.6 + rnd() * 2.4;
+    g.beginPath();
+    for (let x = 0; x <= W2; x += 16) { const y = y0 + Math.sin(x * fr + ph) * amp + Math.sin(x * fr * 3.1 + ph) * amp * 0.3; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  for (let k = 0; k < 2600; k++) { g.fillStyle = `rgba(10,6,4,${0.15 + rnd() * 0.3})`; g.fillRect(rnd() * W2, rnd() * H2, 1 + rnd() * 5, 1); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1.6, 1.2); map.anisotropy = 8;
+  // roughness: grain lines a bit glossier, so the key light streaks along them
+  const r = document.createElement('canvas'); r.width = 512; r.height = 256;
+  const rg = r.getContext('2d'); rg.drawImage(c, 0, 0, 512, 256);
+  const id = rg.getImageData(0, 0, 512, 256);
+  for (let q = 0; q < id.data.length; q += 4) { const v = 120 + (id.data[q] - 43) * 1.6; id.data[q] = id.data[q + 1] = id.data[q + 2] = Math.max(70, Math.min(200, v)); }
+  rg.putImageData(id, 0, 0);
+  const rough = new THREE.CanvasTexture(r); rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.copy(map.repeat);
+  // alpha: solid at the front, gone at the back; soft at both sides
+  const a = document.createElement('canvas'); a.width = 256; a.height = 256;
+  const ag = a.getContext('2d');
+  const gy = ag.createLinearGradient(0, 256, 0, 0); gy.addColorStop(0, '#fff'); gy.addColorStop(0.45, '#fff'); gy.addColorStop(1, '#000');
+  ag.fillStyle = gy; ag.fillRect(0, 0, 256, 256);
+  ag.globalCompositeOperation = 'multiply';
+  const gx = ag.createLinearGradient(0, 0, 256, 0); gx.addColorStop(0, '#000'); gx.addColorStop(0.16, '#fff'); gx.addColorStop(0.84, '#fff'); gx.addColorStop(1, '#000');
+  ag.fillStyle = gx; ag.fillRect(0, 0, 256, 256);
+  const alpha = new THREE.CanvasTexture(a);
+  const e = document.createElement('canvas'); e.width = 256; e.height = 4;
+  const eg = e.getContext('2d'); eg.fillStyle = gx; eg.fillRect(0, 0, 256, 4);
+  const edgeAlpha = new THREE.CanvasTexture(e);
+  return { map, rough, alpha, edgeAlpha };
 }
 
 function radialTexture(inner, outer) {
@@ -251,7 +297,7 @@ function makeRay(from, to, radius) {
 }
 
 // ---------- the shelf ----------
-export async function createShelf({ canvas, items, tier, onReady, onFocus, onSettle, onPick }) {
+export async function createShelf({ canvas, items, tier, onReady, onFocus, onSettle, onPick, onHover }) {
   const n = items.length;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(tier.dpr);
@@ -278,9 +324,20 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   scene.add(key, key.target);
   const rim = new THREE.DirectionalLight(0x8fa9e8, 0.9); rim.position.set(4, 2.5, -3); scene.add(rim);
 
-  const FLOOR_Y = -1.02;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshStandardMaterial({ color: 0x1c1915, roughness: 0.92, transparent: true, alphaMap: radialTexture('#fff', '#000') }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y; floor.receiveShadow = true; scene.add(floor);
+  const FLOOR_Y = -0.98;
+  // a dark walnut table top the cases cast their shadows on; it melts into the dark at the back and sides
+  const TABLE_FRONT = 1.5, TABLE_DEPTH = 8, TABLE_W = 17;
+  const wood = woodTextures();
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, TABLE_DEPTH), new THREE.MeshStandardMaterial({
+    map: wood.map, roughnessMap: wood.rough, roughness: 1, metalness: 0, transparent: true, alphaMap: wood.alpha, envMapIntensity: 0.5 }));
+  top.rotation.x = -Math.PI / 2; top.position.set(0, FLOOR_Y, TABLE_FRONT - TABLE_DEPTH / 2); top.receiveShadow = true; scene.add(top);
+  const edgeMap = wood.map.clone(); edgeMap.repeat.set(4, 0.04); edgeMap.needsUpdate = true;
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, 0.09), new THREE.MeshStandardMaterial({
+    map: edgeMap, color: 0x8a6a52, roughness: 0.7, transparent: true, alphaMap: wood.edgeAlpha }));
+  edge.position.set(0, FLOOR_Y - 0.045, TABLE_FRONT); scene.add(edge);
+  // a thin lit bevel along the front edge
+  const lip = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, 0.012), new THREE.MeshBasicMaterial({ color: 0xffc89a, transparent: true, opacity: 0.18, alphaMap: wood.edgeAlpha }));
+  lip.position.set(0, FLOOR_Y - 0.002, TABLE_FRONT + 0.001); scene.add(lip);
   const ray = makeRay(key.position.clone(), new THREE.Vector3(0.4, FLOOR_Y, 0.3), 2.4); scene.add(ray);
 
   let motes = null;
@@ -307,6 +364,8 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     scene.add(motes);
   }
 
+  readFonts();
+  await Promise.all([document.fonts.load(`${DW} 80px ${SANS}`), document.fonts.load(`500 20px ${MONO}`), document.fonts.load(`400 20px ${MONO}`)]).catch(() => {});
   const parts = sharedParts();
   const cases = items.map((c, i) => buildCase(parts, c, i, n, tier.cover));
   const shelf = new THREE.Group(); cases.forEach((k) => shelf.add(k.group)); scene.add(shelf);
@@ -349,13 +408,15 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     const sc = lerpTab(SC, ad) * (narrow ? 0.92 : 1);
     const g = k.group;
     g.position.set(x, 0, -Math.min(ad, 4) * 0.8);
-    g.rotation.set(-0.09, BASE_YAW - Math.max(-2.5, Math.min(2.5, d)) * 0.26, 0.025 * Math.max(-2, Math.min(2, d)));
+    const yaw = BASE_YAW - Math.max(-2.5, Math.min(2.5, d)) * 0.26;
+    g.rotation.set(-0.09 + bank * 0.025, yaw + bank * 0.16, 0.025 * Math.max(-2, Math.min(2, d)) - bank * 0.03);
     g.scale.setScalar(sc);
     g.visible = ad < 4.6;
     const focus = Math.max(0, 1 - ad);
     const b = k.body, s = k.st;
-    b.position.set(s.dx, s.dy + Math.sin(t * 1.05 + k.i * 1.7) * 0.035 * st.bob * (0.4 + focus * 0.6), s.dz);
-    b.rotation.set(s.rx, s.ry, 0);
+    const hv = s.hov;
+    b.position.set(s.dx, s.dy + Math.sin(t * 1.05 + k.i * 1.7) * 0.035 * st.bob * (0.4 + focus * 0.6) + hv * 0.08, s.dz + hv * 0.3);
+    b.rotation.set(s.rx - hv * 0.05, s.ry - hv * yaw * 0.4, hv * 0.02);
     b.scale.setScalar(s.s);
     k.lid.rotation.y = -s.open;
     k.discG.position.x = DISC_X + s.out * (narrow ? 0.5 : 0.66);
@@ -371,8 +432,12 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   // ---------- loop (paused when off screen) ----------
   let running = true, visible = true;
   const frameHooks = new Set();
+  let bank = 0, lastF = 0, lastT = 0;
   function frame(time) {
     if (!running || !visible || document.hidden) return;
+    const dt = Math.min(0.1, Math.max(0.001, time - lastT)); lastT = time;
+    const vel = Math.max(-4, Math.min(4, (st.f - lastF) / dt)); lastF = st.f;
+    bank += (vel * 0.5 - bank) * Math.min(1, dt * 6);
     cases.forEach((k) => place(k, time));
     ray.material.uniforms.uStrength.value = 0.15 * st.beam;
     if (motes) { motes.material.uniforms.uTime.value = time; motes.material.uniforms.uStrength.value = 0.9 * st.beam; }
@@ -411,7 +476,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   const OPEN = 0.36;
   const nearest = (i) => { const base = Math.round(st.f); let d = wrap(i) - wrap(base); d -= n * Math.round(d / n); return base + d; };
   function closeOthers(i) {
-    cases.forEach((k) => { if (k.i !== i && (k.st.open > 0 || k.st.out > 0)) gsap.to(k.st, { open: 0, out: 0, duration: 0.4, ease: 'power3.out', overwrite: 'auto' }); });
+    cases.forEach((k) => { if (k.i !== i && (k.st.open > 0 || k.st.out > 0)) gsap.to(k.st, { open: 0, out: 0, duration: 0.6, ease: 'power2.inOut', overwrite: 'auto' }); });
   }
   function setCur(i) { if (i !== cur) { cur = i; onFocus?.(i); closeOthers(i); } }
   function focusTo(v, { instant = false } = {}) {
@@ -420,12 +485,12 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     focusTween?.kill(); clearTimeout(settleT);
     const dist = Math.abs(st.f - v);
     const done = () => {
-      gsap.to(cases[i].st, { open: OPEN, duration: 0.9, ease: 'expo.out', overwrite: 'auto' });
-      gsap.to(cases[i].st, { out: 1, duration: 1.4, ease: 'expo.out', delay: 0.25 });
+      gsap.to(cases[i].st, { open: OPEN, duration: 1.1, ease: 'power3.inOut', overwrite: 'auto' });
+      gsap.to(cases[i].st, { out: 1, duration: 1.5, ease: 'power3.inOut', delay: 0.2 });
       settleT = setTimeout(() => onSettle?.(i), 380);
     };
     if (instant) { st.f = v; done(); return; }
-    focusTween = gsap.to(st, { f: v, duration: Math.min(1.2, 0.65 + dist * 0.1), ease: 'expo.out', onComplete: done });
+    focusTween = gsap.to(st, { f: v, duration: Math.min(1.35, 0.9 + dist * 0.1), ease: 'power3.out', onComplete: done });
   }
   const focus = (i, o) => focusTo(nearest(i), o);
   const step = (dir) => focusTo((focusTween?.isActive() ? tgt : Math.round(st.f)) + dir);
@@ -450,20 +515,30 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     const hit = ray3.intersectObjects(shelf.children, true).find((h) => h.object.visible && h.object.userData.index !== undefined);
     return hit ? hit.object.userData.index : -1;
   }
-  let drag = null, locked = false;
+  let drag = null, locked = false, hovI = -1;
+  function setHover(i) {
+    if (i === hovI) return;
+    if (hovI >= 0) gsap.to(cases[hovI].st, { hov: 0, duration: 0.8, ease: 'expo.out', overwrite: 'auto' });
+    hovI = i;
+    if (i >= 0) gsap.to(cases[i].st, { hov: 1, duration: 0.9, ease: 'expo.out', overwrite: 'auto' });
+    onHover?.(i);
+  }
   canvas.addEventListener('pointerdown', (e) => {
     if (locked) return;
     drag = { x: e.clientX, y: e.clientY, f: st.f, moved: false, axis: 'x', t: performance.now(), last: 0, v: 0 };
   });
   addEventListener('pointermove', (e) => {
     if (!drag) {
-      if (!locked && e.target === canvas && e.pointerType === 'mouse') canvas.style.cursor = pickAt(e.clientX, e.clientY) >= 0 ? 'pointer' : 'grab';
+      if (e.pointerType !== 'mouse') return;
+      const h = !locked && e.target === canvas ? pickAt(e.clientX, e.clientY) : -1;
+      if (e.target === canvas) canvas.style.cursor = h >= 0 ? 'pointer' : 'grab';
+      setHover(h);
       return;
     }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) > 8) {
       drag.moved = true; drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-      focusTween?.kill(); clearTimeout(settleT); canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing';
+      focusTween?.kill(); clearTimeout(settleT); canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing'; setHover(-1);
     }
     if (drag.moved) {
       const along = drag.axis === 'x' ? dx : dy;
@@ -483,17 +558,19 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     if (hit === cur) onPick?.(hit); else focus(hit);
   });
   addEventListener('pointercancel', () => { drag = null; });
+  document.addEventListener('pointerleave', () => setHover(-1));
 
   // ---------- open: the case flies away; back: it returns ----------
   function flyAway(i) {
-    locked = true; clearTimeout(settleT);
+    locked = true; clearTimeout(settleT); setHover(-1);
     const k = cases[i], s = k.st;
     const tl = gsap.timeline();
-    tl.to(s, { out: 0, duration: 0.3, ease: 'power3.in', overwrite: 'auto' }, 0)
-      .to(s, { open: 0, duration: 0.22, ease: 'power3.in' }, 0.12)
-      .to(s, { dz: 0.7, dy: 0.08, rx: 0.12, duration: 0.32, ease: 'power2.out' }, 0.18)
-      .to(s, { ry: Math.PI * 2.5, dy: 3.4, dz: -10, dx: 1.4, rx: -0.6, s: 0.55, duration: 0.95, ease: 'expo.in' }, 0.46)
-      .to(st, { spread: 2.8, duration: 0.95, ease: 'power3.in' }, 0.4)
+    tl.to(s, { out: 0, duration: 0.4, ease: 'power2.inOut', overwrite: 'auto' }, 0)
+      .to(s, { open: 0, duration: 0.35, ease: 'power2.inOut' }, 0.1)
+      .to(s, { hov: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' }, 0)
+      .to(s, { dz: 0.6, dy: 0.1, rx: 0.1, duration: 0.45, ease: 'sine.inOut' }, 0.15)
+      .to(s, { ry: Math.PI * 1.25, dy: 3.2, dz: -9, dx: 1.2, rx: -0.4, s: 0.6, duration: 1.0, ease: 'power3.in' }, 0.42)
+      .to(st, { spread: 2.6, duration: 1.0, ease: 'power2.in' }, 0.38)
       .to(st, { beam: 0.45, duration: 0.8 }, 0.4);
     return tl;
   }
@@ -501,11 +578,11 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     const k = cases[i], s = k.st;
     cases.forEach((c) => Object.assign(c.st, c === k ? {} : { dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1 }));
     st.f = nearest(i); tgt = st.f; cur = i;
-    gsap.set(s, { ry: -Math.PI * 1.5, dy: 2.6, dz: -8, dx: -1.2, rx: 0.5, s: 0.6, open: 0, out: 0 });
+    gsap.set(s, { ry: -Math.PI * 1.1, dy: 2.6, dz: -8, dx: -1.2, rx: 0.4, s: 0.6, open: 0, out: 0, hov: 0 });
     const tl = gsap.timeline({ onComplete: () => { locked = false; focusTo(st.f, { instant: true }); } });
     tl.to(st, { spread: 1, duration: 1.1, ease: 'expo.out' }, 0)
       .to(st, { beam: 1, duration: 1.2 }, 0)
-      .to(s, { ry: 0, dy: 0, dz: 0, dx: 0, rx: 0, s: 1, duration: 1.3, ease: 'expo.out' }, 0.05);
+      .to(s, { ry: 0, dy: 0, dz: 0, dx: 0, rx: 0, s: 1, duration: 1.5, ease: 'power4.out' }, 0.05);
     return tl;
   }
 
@@ -549,6 +626,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
 
   return {
     intro, focus, flyAway, flyBack, anchors,
+    cover: (i) => cases[i]?.cover.cv,
     next: () => step(1), prev: () => step(-1), wheel,
     get index() { return cur; }, get locked() { return locked; }, get narrow() { return narrow; },
     onFrame(fn) { frameHooks.add(fn); return () => frameHooks.delete(fn); },

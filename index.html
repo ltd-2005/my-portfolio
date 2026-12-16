@@ -3,19 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đạt — Selected works</title>
-<meta name="description" content="Đạt's portfolio: a shelf of CD cases, one for every website.">
+<title>My works</title>
+<meta name="description" content="My works: a shelf of CD cases, one for every website.">
 <meta name="color-scheme" content="dark">
+<script>
+  // font pairing: ?font=1 (Instrument Serif + Instrument Sans), 2 (Geist), 3 (Bricolage Grotesque + Inter Tight)
+  (function () { var f = new URLSearchParams(location.search).get('font'); document.documentElement.dataset.font = /^[123]$/.test(f || '') ? f : '1'; })();
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>html{background:#0b0a09}#welcome{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center}</style>
 </head>
 <body>
-<div id="welcome" aria-hidden="true"><span class="welcome__mark">ĐẠT × WORKS</span></div>
+<div id="welcome" aria-hidden="true"><span class="welcome__mark">MY WORKS</span></div>
 
 <header class="nav">
-  <div class="nav__id"><a class="nav__mark" href="#top" data-scramble>ĐẠT × WORKS</a><span class="nav__role" data-scramble>Web designer &amp; developer</span></div>
+  <div class="nav__id"><a class="nav__mark" href="#top" data-scramble>MY WORKS</a><span class="nav__role" data-scramble>Web designer &amp; developer</span></div>
   <nav class="nav__links">
-    <span class="nav__clock" data-clock>HÀ NỘI --:--</span>
+    <span class="nav__clock" data-clock>--:-- GMT+7</span>
     <button type="button" class="nav__close" data-more-close>Back to the shelf ✕</button>
     <a href="#work" data-scramble>Work</a>
     <a href="#about" data-scramble>About</a>
@@ -25,7 +29,7 @@
 
 <main id="top">
   <section class="hero" aria-label="Intro">
-    <h1 class="hero__title"><span class="hero__back" data-hero-back>ĐẠT</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h1>
+    <h1 class="hero__title"><span class="hero__back" data-hero-back>MY</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h1>
     <canvas class="hero__canvas" aria-label="A shelf of CD cases, one for each website. Use the arrow keys to browse and Enter to open."></canvas>
     <div class="hero__vignette"></div>
     <div class="callouts" aria-hidden="true"></div>
@@ -81,10 +85,10 @@
     <ul class="contact__links"></ul>
   </section>
 <footer class="foot grid">
-  <p class="foot__a" data-exit="left">© 2026 Đạt</p>
+  <p class="foot__a" data-exit="left">© 2026</p>
   <p class="foot__b" data-exit="bottom" data-credit></p>
   <p class="foot__c" data-exit="right"><a href="#top">Back to top ↑</a></p>
-  <div class="foot__mark" aria-hidden="true">ĐẠT</div>
+  <div class="foot__mark" aria-hidden="true">MY WORKS</div>
 </footer>
     </div>
   </div>
