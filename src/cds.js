@@ -325,25 +325,32 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     camera.aspect = w / h;
     narrow = camera.aspect < 0.9;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-    const dH = H / (narrow ? 0.34 : 0.44) / (2 * tan);
+    const dH = H / (narrow ? 0.3 : 0.36) / (2 * tan);
     const dW = W / (narrow ? 0.62 : 0.3) / (2 * tan * camera.aspect);
     const d = Math.max(dH, dW);
-    home.sx = camera.aspect > 1.2 ? -0.42 : 0;
+    home.sx = camera.aspect > 1.2 ? -0.62 : 0;
     home.pos.set(home.sx, 0.42, d);
-    home.look.set(home.sx, narrow ? 0.02 : 0.08, 0);
+    home.look.set(home.sx, narrow ? -0.02 : -0.1, 0);
     camera.position.copy(home.pos); look.copy(home.look);
     camera.updateProjectionMatrix();
   }
   fit();
 
   const BASE_YAW = 0.34;
+  const wrap = (i) => ((Math.round(i) % n) + n) % n;
+  const offset = (i) => { const d = i - st.f; return d - n * Math.round(d / n); }; // nearest way round the loop
+  // x stations and sizes by distance from the centre: the middle three are large, the centre largest
+  const XS = { wide: [0, 2.62, 4.55, 5.75, 6.95, 8.15], narrow: [0, 1.95, 3.3, 4.3, 5.3, 6.3] };
+  const SC = [1.34, 1.1, 0.84, 0.8, 0.78, 0.76];
+  const lerpTab = (tab, ad) => { const k = Math.min(Math.floor(ad), tab.length - 2), f = Math.min(1, ad - k); return tab[k] + (tab[k + 1] - tab[k]) * f; };
   function place(k, t) {
-    const d = k.i - st.f, ad = Math.abs(d), sg = Math.sign(d);
-    const gap = narrow ? 1.75 : 2.3, far = narrow ? 1.1 : 1.3;
-    const x = sg * (ad < 1 ? ad * gap : gap + (ad - 1) * far) * st.spread;
+    const d = offset(k.i), ad = Math.abs(d), sg = Math.sign(d);
+    const x = sg * lerpTab(narrow ? XS.narrow : XS.wide, ad) * st.spread;
+    const sc = lerpTab(SC, ad) * (narrow ? 0.92 : 1);
     const g = k.group;
-    g.position.set(x, 0, -Math.min(ad, 4) * 0.95);
+    g.position.set(x, 0, -Math.min(ad, 4) * 0.8);
     g.rotation.set(-0.09, BASE_YAW - Math.max(-2.5, Math.min(2.5, d)) * 0.26, 0.025 * Math.max(-2, Math.min(2, d)));
+    g.scale.setScalar(sc);
     g.visible = ad < 4.6;
     const focus = Math.max(0, 1 - ad);
     const b = k.body, s = k.st;
@@ -356,8 +363,8 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     if (s.out > 0.01) k.discG.rotation.z -= 0.02 * s.out;
     const blob = shadowBlobs[k.i];
     blob.visible = g.visible && s.s > 0.5;
-    blob.position.x = x; blob.position.z = g.position.z + 0.1;
-    const lift = g.position.y + b.position.y + 1.02 - H / 2 + 0.4 * (1 - s.s);
+    blob.position.x = x; blob.position.z = g.position.z + 0.1; blob.scale.setScalar(sc);
+    const lift = (b.position.y + 1.02 - H / 2) * sc + 0.4 * (1 - s.s);
     blob.material.opacity = Math.max(0, 0.8 - lift * 0.5) * st.intro;
   }
 
@@ -399,23 +406,39 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     };
   }
 
-  // ---------- focus ----------
-  let cur = 0, settleT = null, focusTween = null;
+  // ---------- focus (st.f runs freely; the shelf wraps) ----------
+  let cur = 0, tgt = 0, settleT = null, focusTween = null;
   const OPEN = 0.36;
-  function focus(i, { instant = false } = {}) {
-    i = Math.max(0, Math.min(n - 1, i));
-    const prev = cur; cur = i;
-    if (prev !== i) onFocus?.(i);
-    cases.forEach((k) => { if (k.i !== i && (k.st.open > 0 || k.st.out > 0)) gsap.to(k.st, { open: 0, out: 0, duration: 0.45, ease: 'power3.out', overwrite: 'auto' }); });
+  const nearest = (i) => { const base = Math.round(st.f); let d = wrap(i) - wrap(base); d -= n * Math.round(d / n); return base + d; };
+  function closeOthers(i) {
+    cases.forEach((k) => { if (k.i !== i && (k.st.open > 0 || k.st.out > 0)) gsap.to(k.st, { open: 0, out: 0, duration: 0.4, ease: 'power3.out', overwrite: 'auto' }); });
+  }
+  function setCur(i) { if (i !== cur) { cur = i; onFocus?.(i); closeOthers(i); } }
+  function focusTo(v, { instant = false } = {}) {
+    tgt = v; const i = wrap(v);
+    setCur(i); closeOthers(i);
     focusTween?.kill(); clearTimeout(settleT);
-    const dist = Math.abs(st.f - i);
+    const dist = Math.abs(st.f - v);
     const done = () => {
       gsap.to(cases[i].st, { open: OPEN, duration: 0.9, ease: 'expo.out', overwrite: 'auto' });
       gsap.to(cases[i].st, { out: 1, duration: 1.4, ease: 'expo.out', delay: 0.25 });
       settleT = setTimeout(() => onSettle?.(i), 380);
     };
-    if (instant) { st.f = i; done(); return; }
-    focusTween = gsap.to(st, { f: i, duration: Math.min(1.3, 0.7 + dist * 0.12), ease: 'expo.out', onComplete: done });
+    if (instant) { st.f = v; done(); return; }
+    focusTween = gsap.to(st, { f: v, duration: Math.min(1.2, 0.65 + dist * 0.1), ease: 'expo.out', onComplete: done });
+  }
+  const focus = (i, o) => focusTo(nearest(i), o);
+  const step = (dir) => focusTo((focusTween?.isActive() ? tgt : Math.round(st.f)) + dir);
+
+  // wheel: one notch, one case (a trackpad swipe adds up to the same)
+  let acc = 0, lastWheel = 0, coolUntil = 0;
+  function wheel(delta) {
+    const now = performance.now();
+    if (now - lastWheel > 220) acc = 0;
+    lastWheel = now;
+    if (locked || now < coolUntil) return;
+    acc += delta;
+    if (Math.abs(acc) >= 36) { step(Math.sign(acc)); acc = 0; coolUntil = now + 360; }
   }
 
   // ---------- pointer: drag to browse, click to focus / open ----------
@@ -430,7 +453,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   let drag = null, locked = false;
   canvas.addEventListener('pointerdown', (e) => {
     if (locked) return;
-    drag = { x: e.clientX, y: e.clientY, f: st.f, moved: false, t: performance.now(), lastX: e.clientX, vx: 0 };
+    drag = { x: e.clientX, y: e.clientY, f: st.f, moved: false, axis: 'x', t: performance.now(), last: 0, v: 0 };
   });
   addEventListener('pointermove', (e) => {
     if (!drag) {
@@ -438,24 +461,22 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
       return;
     }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { drag.moved = true; focusTween?.kill(); canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing'; }
-    if (!drag.moved && Math.abs(dy) > 10) { drag = null; return; } // vertical: let the page scroll
+    if (!drag.moved && Math.hypot(dx, dy) > 8) {
+      drag.moved = true; drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      focusTween?.kill(); clearTimeout(settleT); canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing';
+    }
     if (drag.moved) {
-      const per = canvas.clientWidth * (narrow ? 0.5 : 0.2);
-      st.f = Math.max(-0.4, Math.min(n - 0.6, drag.f - dx / per));
-      const now = performance.now(); drag.vx = (e.clientX - drag.lastX) / Math.max(1, now - drag.t); drag.lastX = e.clientX; drag.t = now;
-      const near = Math.round(Math.max(0, Math.min(n - 1, st.f)));
-      if (near !== cur) { gsap.to(cases[cur].st, { open: 0, out: 0, duration: 0.35, overwrite: 'auto' }); cur = near; onFocus?.(near); }
+      const along = drag.axis === 'x' ? dx : dy;
+      const per = drag.axis === 'x' ? canvas.clientWidth * (narrow ? 0.5 : 0.2) : canvas.clientHeight * 0.28;
+      st.f = drag.f - along / per;
+      const now = performance.now(); drag.v = (along - drag.last) / Math.max(1, now - drag.t) / per; drag.last = along; drag.t = now;
+      setCur(wrap(st.f));
     }
   });
   addEventListener('pointerup', (e) => {
     if (!drag) return;
     const d = drag; drag = null; canvas.style.cursor = '';
-    if (d.moved) {
-      const per = canvas.clientWidth * (narrow ? 0.5 : 0.2);
-      focus(Math.round(st.f - (d.vx * 180) / per));
-      return;
-    }
+    if (d.moved) { focusTo(Math.round(st.f - d.v * 180)); return; }
     if (locked) return;
     const hit = pickAt(e.clientX, e.clientY);
     if (hit < 0) return;
@@ -479,9 +500,9 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   function flyBack(i) {
     const k = cases[i], s = k.st;
     cases.forEach((c) => Object.assign(c.st, c === k ? {} : { dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1 }));
-    st.f = i; cur = i;
+    st.f = nearest(i); tgt = st.f; cur = i;
     gsap.set(s, { ry: -Math.PI * 1.5, dy: 2.6, dz: -8, dx: -1.2, rx: 0.5, s: 0.6, open: 0, out: 0 });
-    const tl = gsap.timeline({ onComplete: () => { locked = false; focus(i, { instant: true }); } });
+    const tl = gsap.timeline({ onComplete: () => { locked = false; focusTo(st.f, { instant: true }); } });
     tl.to(st, { spread: 1, duration: 1.1, ease: 'expo.out' }, 0)
       .to(st, { beam: 1, duration: 1.2 }, 0)
       .to(s, { ry: 0, dy: 0, dz: 0, dx: 0, rx: 0, s: 1, duration: 1.3, ease: 'expo.out' }, 0.05);
@@ -494,7 +515,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     tl.to(st, { beam: 1, duration: 1.6, ease: 'power2.out' }, 0);
     tl.to(st, { intro: 1, duration: 1.2 }, 0.2);
     cases.forEach((k) => {
-      const d = Math.abs(k.i - cur);
+      const d = Math.abs(offset(k.i));
       gsap.set(k.st, { dy: -2.6 - d * 0.2, ry: -1.2, rx: 0.6, s: 0.9 });
       tl.to(k.st, { dy: 0, ry: 0, rx: 0, s: 1, duration: 1.8, ease: 'expo.out' }, 0.15 + Math.min(d, 5) * 0.08);
     });
@@ -511,7 +532,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     }));
     return cache.get(src);
   };
-  const order = cases.map((k) => k.i).sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur));
+  const order = cases.map((k) => k.i).sort((a, b) => Math.abs(offset(a)) - Math.abs(offset(b)));
   const first = Promise.all(order.slice(0, 3).map((i) => cases[i].paint(loadImg)));
   await Promise.race([first, new Promise((r) => setTimeout(r, 2500))]);
   (async () => { for (const i of order.slice(3)) await cases[i].paint(loadImg); })();
@@ -528,7 +549,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
 
   return {
     intro, focus, flyAway, flyBack, anchors,
-    next: () => focus(cur + 1), prev: () => focus(cur - 1),
+    next: () => step(1), prev: () => step(-1), wheel,
     get index() { return cur; }, get locked() { return locked; }, get narrow() { return narrow; },
     onFrame(fn) { frameHooks.add(fn); return () => frameHooks.delete(fn); },
     pause() { running = false; }, resume() { running = true; },

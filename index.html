@@ -16,6 +16,7 @@
   <div class="nav__id"><a class="nav__mark" href="#top" data-scramble>ĐẠT × WORKS</a><span class="nav__role" data-scramble>Web designer &amp; developer</span></div>
   <nav class="nav__links">
     <span class="nav__clock" data-clock>HÀ NỘI --:--</span>
+    <button type="button" class="nav__close" data-more-close>Back to the shelf ✕</button>
     <a href="#work" data-scramble>Work</a>
     <a href="#about" data-scramble>About</a>
     <a href="#contact" data-scramble>Contact</a>
@@ -40,10 +41,16 @@
         <button class="btn" type="button" data-shelf-open><span class="btn__roll"><span class="btn__in" data-t="Open case ▸">Open case ▸</span></span></button>
         <button type="button" class="pill" data-shelf-next aria-label="Next case">▸</button>
       </div>
-      <p class="hero__hint">← → to browse · Enter to open</p>
+      <p class="hero__hint">Scroll or ← → to browse · Enter to open</p>
+      <button type="button" class="more-btn" data-more-open><span class="btn__roll"><span class="btn__in" data-t="Work list, about &amp; contact ＋">Work list, about &amp; contact ＋</span></span></button>
     </div>
   </section>
 
+</main>
+
+<div class="more" id="more" role="dialog" aria-modal="true" aria-label="Work, about and contact" aria-hidden="true" inert>
+  <div class="more__scroll">
+    <div class="more__inner">
   <section class="statement grid" aria-label="Statement">
     <p class="statement__text" data-fill></p>
   </section>
@@ -73,14 +80,17 @@
     <a class="contact__big" href="#contact" data-contact><span class="m"><span>Say hello →</span></span></a>
     <ul class="contact__links"></ul>
   </section>
-</main>
-
 <footer class="foot grid">
   <p class="foot__a" data-exit="left">© 2026 Đạt</p>
   <p class="foot__b" data-exit="bottom" data-credit></p>
   <p class="foot__c" data-exit="right"><a href="#top">Back to top ↑</a></p>
   <div class="foot__mark" aria-hidden="true">ĐẠT</div>
 </footer>
+    </div>
+  </div>
+</div>
+
+
 
 <div class="sleeve" id="sleeve" hidden role="dialog" aria-modal="true" aria-label="Project">
   <div class="sleeve__page">

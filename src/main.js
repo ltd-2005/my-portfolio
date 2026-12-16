@@ -15,13 +15,41 @@ const pad = (n) => String(n).padStart(2, '0');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 
-// ---------- one scroll clock: GSAP ticker drives Lenis and ScrollTrigger ----------
-const lenis = new Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: !reduce });
+// ---------- the page is just the hero; everything else scrolls inside a panel ----------
+// one clock: GSAP's ticker drives the panel's Lenis and ScrollTrigger
+const moreEl = $('#more'), moreScroll = $('.more__scroll');
+const lenis = new Lenis({ wrapper: moreScroll, content: $('.more__inner'), duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: !reduce });
 lenis.on('scroll', ScrollTrigger.update);
+ScrollTrigger.defaults({ scroller: moreScroll });
 gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
-lenis.stop();
 window.__lenis = lenis;
+
+let moreOpen = false, moreBusy = false;
+function openMore(target) {
+  if (moreBusy) return;
+  const go = () => { if (target) lenis.scrollTo(target, { immediate: !moreOpen || reduce, offset: -60, force: true }); };
+  if (moreOpen) { lenis.scrollTo(target || 0, { duration: 1.2, offset: -60 }); return; }
+  moreOpen = true; moreBusy = true;
+  moreEl.removeAttribute('inert'); moreEl.setAttribute('aria-hidden', 'false');
+  document.documentElement.classList.add('is-more');
+  callouts?.hide(true); shelf?.pause?.();
+  ScrollTrigger.refresh(); go();
+  gsap.fromTo(moreEl, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0.01 : 1.0, ease: 'expo.inOut',
+    onComplete: () => { moreBusy = false; moreScroll.focus({ preventScroll: true }); ScrollTrigger.refresh(); } });
+}
+function closeMore() {
+  if (!moreOpen || moreBusy) return Promise.resolve();
+  moreBusy = true;
+  shelf?.resume?.();
+  return new Promise((res) => gsap.to(moreEl, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0.01 : 0.9, ease: 'expo.inOut', onComplete: () => {
+    moreOpen = false; moreBusy = false;
+    moreEl.setAttribute('inert', ''); moreEl.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('is-more');
+    if (shelf && !sleeve.open) callouts?.show(shelf.index);
+    res();
+  } }));
+}
 
 // ---------- content from data ----------
 $('[data-hero-back]').textContent = PROFILE.heroBack;
@@ -73,7 +101,6 @@ const sleeve = createSleeve({
     shelf?.resume();
     if (shelf && !reduce) shelf.flyBack(i); else shelf?.focus(i, { instant: true });
     setSpec(i, false);
-    lenis.start();
   },
 });
 
@@ -86,7 +113,7 @@ async function bootShelf() {
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
     });
-    callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS });
+    callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS, avoidEl: $('.hero__foot') });
     window.__shelf = shelf;
   } catch (e) {
     console.warn('3D unavailable, showing the page without it', e);
@@ -99,7 +126,6 @@ bootShelf();
 Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
   setTimeout(() => {
     welcome.classList.add('out');
-    lenis.start();
     shelf?.intro();
     heroIntro();
     const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
@@ -112,7 +138,6 @@ function openCase(i = shelf ? shelf.index : 0) {
   if (opening || sleeve.open) return;
   opening = true;
   const go = () => {
-    lenis.stop();
     const fly = () => {
       callouts?.hide(true);
       if (shelf && !reduce) {
@@ -123,19 +148,35 @@ function openCase(i = shelf ? shelf.index : 0) {
     };
     if (shelf && shelf.index !== i) { shelf.focus(i); setTimeout(fly, 900); } else fly();
   };
-  if (lenis.scroll > 4) lenis.scrollTo(0, { duration: 1.1, onComplete: () => setTimeout(go, 60) });
+  if (moreOpen) closeMore().then(() => setTimeout(go, 120));
   else go();
 }
 
 $('[data-shelf-open]').addEventListener('click', () => openCase());
+// the mouse wheel moves along the shelf: there is nothing below the hero to scroll to
+addEventListener('wheel', (e) => {
+  if (moreOpen || sleeve.open || opening) return;
+  e.preventDefault();
+  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  shelf?.wheel(e.deltaMode === 1 ? d * 40 : d);
+}, { passive: false });
+$('[data-more-open]').addEventListener('click', () => openMore());
+$$('[data-more-close]').forEach((b) => b.addEventListener('click', () => closeMore()));
+$$('.nav a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  const id = a.getAttribute('href');
+  if (id === '#top') { closeMore(); return; }
+  openMore($(id));
+}));
+$$('.more a[href="#top"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); closeMore(); }));
 $('[data-shelf-prev]').addEventListener('click', () => shelf?.prev());
 $('[data-shelf-next]').addEventListener('click', () => shelf?.next());
 addEventListener('keydown', (e) => {
   if (sleeve.open || opening || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (lenis.scroll > innerHeight * 0.6) return; // only while the shelf is on screen
+  if (moreOpen) { if (e.key === 'Escape') closeMore(); return; }
   if (e.target.closest?.('a,button,input,textarea') && (e.key === 'Enter' || e.key === ' ')) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); shelf?.next(); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); shelf?.prev(); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); shelf?.next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); shelf?.prev(); }
   else if (e.key === 'Enter') { e.preventDefault(); openCase(); }
   else if (/^[1-9]$/.test(e.key) && +e.key <= CHANNELS.length) shelf?.focus(+e.key - 1);
 });
