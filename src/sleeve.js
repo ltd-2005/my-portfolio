@@ -66,6 +66,14 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
       </div>
       <div class="pj__shots">${shotsHTML(c)}</div>
       <div class="mq pj__mq" aria-hidden="true" data-pjmq></div>
+      <section class="pj__go" data-go-cta>
+        <div class="pj__gorow">
+          <svg class="pj__arrow pj__arrow--l" viewBox="0 0 160 70" aria-hidden="true"><path pathLength="1" d="M6 18 C 40 6, 80 52, 118 40 C 130 36, 140 33, 150 34"/><path pathLength="1" d="M136 22 L 151 34 L 135 45"/></svg>
+          <div class="pj__gobtn">${visit}</div>
+          <svg class="pj__arrow pj__arrow--r" viewBox="0 0 160 70" aria-hidden="true"><path pathLength="1" d="M6 18 C 40 6, 80 52, 118 40 C 130 36, 140 33, 150 34"/><path pathLength="1" d="M136 22 L 151 34 L 135 45"/></svg>
+        </div>
+        <p class="pj__gonote">… and see for <b>yourself!</b></p>
+      </section>
       <section class="pj__next" data-nextwrap>
         <button type="button" class="pj__nx" data-next aria-label="Next on the shelf: ${esc(nx.name)}">
           <span class="pj__nk">Next on the shelf</span>
@@ -106,10 +114,12 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
     io = new IntersectionObserver((es) => es.forEach((e) => {
       if (!e.isIntersecting) return;
       io.unobserve(e.target);
-      if ('nextwrap' in e.target.dataset) e.target.classList.add('is-in'); else revealFig(e.target);
+      if ('nextwrap' in e.target.dataset || 'goCta' in e.target.dataset) e.target.classList.add('is-in'); else revealFig(e.target);
     }), { root: body, threshold: 0.25 });
     const nw = art.querySelector('[data-nextwrap]');
     if (nw) io.observe(nw);
+    const gc = art.querySelector('[data-go-cta]');
+    if (gc) io.observe(gc);
     art.querySelectorAll('[data-fig]').forEach((f) => { gsap.set(f.querySelector('.shot__frame'), { clipPath: 'inset(18% 18% 18% 18%)' }); gsap.set(f.querySelectorAll('.x, .fig > span'), { autoAlpha: 0 }); io.observe(f); });
   }
 
