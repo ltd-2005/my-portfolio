@@ -97,17 +97,22 @@ const reveal = () => { const r = $('.hero__canvas').getBoundingClientRect(); con
 
 // the name of the case in focus, up in the free space beside MY: the old name rolls up and out,
 // the new one rolls in from below
-let nowTl = null;
+// Fast browsing used to restart the roll on every step, so the name spent most of its time
+// hidden or half out of its mask, and could even land on the wrong title. Now the roll-out
+// runs once, the name swaps to whatever case is in focus when it is out of view, and rolls in.
+let nowTl = null, nowWant = -1, nowOut = false;
 function setNow(i, animate = true) {
-  const c = CHANNELS[i], t = $('[data-now-name]'), n = $('[data-now-num]');
-  if (t.textContent === c.name && t.dataset.ready) return;
-  t.dataset.ready = '1';
-  nowTl?.kill();
-  if (!animate || reduce) { t.textContent = c.name; n.textContent = pad(i + 1); gsap.set(t, { yPercent: 0 }); return; }
-  nowTl = gsap.timeline()
-    .to(t, { yPercent: -140, duration: 0.32, ease: 'power2.in' })
-    .add(() => { t.textContent = c.name; scrambleTo(n, pad(i + 1)); })
-    .fromTo(t, { yPercent: 140 }, { yPercent: 0, duration: 0.75, ease: 'power3.out' });
+  const t = $('[data-now-name]'), n = $('[data-now-num]');
+  const put = (k) => { t.textContent = CHANNELS[k].name; n.textContent = pad(k + 1); };
+  if (i === nowWant) return;
+  nowWant = i;
+  if (!animate || reduce) { nowTl?.kill(); nowOut = false; put(i); gsap.set(t, { yPercent: 0 }); return; }
+  if (nowOut) return; // already rolling out: it will pick up nowWant
+  nowTl?.kill(); nowOut = true;
+  nowTl = gsap.to(t, { yPercent: -120, duration: 0.2, ease: 'power2.in', onComplete: () => {
+    nowOut = false; put(nowWant);
+    nowTl = gsap.fromTo(t, { yPercent: 120 }, { yPercent: 0, duration: 0.5, ease: 'power3.out' });
+  } });
 }
 
 function setSpec(i, animate = true) {
@@ -142,7 +147,7 @@ async function bootShelf() {
       onPick: (i) => openCase(i),
       onHover: (i) => { callouts?.hover(i); cursor.setCase(i >= 0); },
     });
-    callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS, avoidEl: $('.hero__foot') });
+    callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS, avoidEl: $('.hero__foot'), specEl: $('.hero__foot .spec') });
     window.__shelf = shelf;
   } catch (e) {
     console.warn('3D unavailable, showing the page without it', e);

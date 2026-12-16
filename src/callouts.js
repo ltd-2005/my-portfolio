@@ -95,7 +95,7 @@ export function squarePath(quad, pad = 8, seed = 1, turns = 1.12) {
   return 'M' + out.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
 }
 
-export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
+export function createCallouts({ root, shelf, items, tiers, avoidEl, specEl }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'callouts__svg'); svg.setAttribute('aria-hidden', 'true');
   root.appendChild(svg);
@@ -149,6 +149,8 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
     const r = A.rect, W = root.clientWidth, Hh = root.clientHeight;
     const fr = avoidEl?.getBoundingClientRect(), rr = root.getBoundingClientRect();
     const avoid = fr ? { r: fr.right - rr.left, t: fr.top - rr.top } : null;
+    const sr = specEl?.getBoundingClientRect();
+    const sp = sr && fr && sr.left > fr.right ? { l: sr.left - rr.left, r: sr.right - rr.left, t: sr.top - rr.top } : null;
     if (W !== geom.w || Hh !== geom.h) { geom.w = W; geom.h = Hh; svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); }
     for (const c of calls) {
       if (mobile && c.key !== 'disc') { c.label.style.visibility = 'hidden'; c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = 'hidden'; continue; }
@@ -161,6 +163,8 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
       lx = Math.max(14, Math.min(W - 14 - lw, lx));
       // keep clear of the spec sheet and controls in the corner
       if (!mobile && avoid && lx < avoid.r + 20 && ly > avoid.t - 12) lx = avoid.r + 28;
+      // the spec sheet may stand on its own beside the controls: lift a label that would land on it
+      if (!mobile && sp && lx < sp.r + 20 && lx + lw > sp.l - 20 && ly > sp.t - 12) ly = sp.t - 18;
       ly = Math.max(70, Math.min(Hh - 24, ly));
       c.label.style.transform = `translate3d(${lx.toFixed(1)}px, ${(ly - c.label.offsetHeight - 6).toFixed(1)}px, 0)`;
       // leader: from the anchor to the near end of the underline, then under the label
