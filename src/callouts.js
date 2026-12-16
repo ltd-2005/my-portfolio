@@ -1,4 +1,4 @@
-// Annotations around the focused case: a hand-drawn loop, plus leader lines from points on the
+// Annotations: pencil scribbles round a hovered case, plus leader lines on the focused case from points on the
 // case (number, sticker, disc, spine) to labels. Lines follow the case every frame; they draw in
 // once the shelf settles and pull back when it moves.
 import gsap from 'gsap';
@@ -38,48 +38,63 @@ export function scribblePath(cx, cy, rx, ry, seed = 1, turns0 = 1.12) {
   return d;
 }
 
+// a pencil line that hugs a polygon (the case's outline on screen): it runs round the outline a bit
+// more than once, standing off by a few pixels that wander, with the corners slightly rounded
+export function contourPath(poly, pad = 10, seed = 1, turns = 1.25) {
+  const rnd = (k) => { const x = Math.sin(seed * 91.7 + k * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const n = poly.length; if (n < 3) return '';
+  let cx = 0, cy = 0; poly.forEach(([x, y]) => { cx += x; cy += y; }); cx /= n; cy /= n;
+  // push each vertex out from the centre by pad, then round corners (two Chaikin passes)
+  let pts = poly.map(([x, y]) => { const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1; return [x + dx / l * pad, y + dy / l * pad]; });
+  for (let it = 0; it < 2; it++) { const q = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; q.push([a[0] * 0.8 + b[0] * 0.2, a[1] * 0.8 + b[1] * 0.2], [a[0] * 0.2 + b[0] * 0.8, a[1] * 0.2 + b[1] * 0.8]); }); pts = q; }
+  const seg = []; let per = 0;
+  pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push([a, b, l]); per += l; });
+  const at = (u) => { let d = (((u % 1) + 1) % 1) * per; for (const [a, b, l] of seg) { if (d <= l) { const t = d / (l || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; } d -= l; } return seg[0][0]; };
+  const steps = Math.round(90 * turns), start = rnd(1);
+  const out = [];
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps, u = start + t * turns, [x, y] = at(u);
+    const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1;
+    const off = pad * (0.35 * Math.sin(u * 17 + seed) + 0.25 * Math.sin(u * 41 + seed * 2) + (t - 0.5) * 0.9);
+    out.push([x + dx / l * off, y + dy / l * off]);
+  }
+  let d = `M${out[0][0].toFixed(1)} ${out[0][1].toFixed(1)}`;
+  for (let k = 1; k < out.length - 1; k++) {
+    const mx = (out[k][0] + out[k + 1][0]) / 2, my = (out[k][1] + out[k + 1][1]) / 2;
+    d += ` Q${out[k][0].toFixed(1)} ${out[k][1].toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`;
+  }
+  return d;
+}
+
 export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'callouts__svg'); svg.setAttribute('aria-hidden', 'true');
   root.appendChild(svg);
-  // two pencil loops around the front case: a thin light one and a thick warm one.
-  // Both "boil" like stop-motion pencil: the line is redrawn from one of three takes about 8 times a second.
+  // pencil scribbles only while the mouse is on a case: a thin light line and a thick warm one that
+  // hug the case's outline, follow it as it moves, and "boil" like stop-motion pencil (three takes, ~8 a second)
   const mkLoop = (cls) => { const el = document.createElementNS(NS, 'path'); el.setAttribute('class', cls); el.setAttribute('pathLength', '1'); svg.appendChild(el); return el; };
   const loop = mkLoop('callouts__loop'), loop2 = mkLoop('callouts__loop callouts__loop--b');
-  // a third, quicker pencil loop for whichever case is under the mouse: about two loose turns
-  const hloop = mkLoop('callouts__loop callouts__loop--h');
-  let loopBox = null, boilT = null, boilK = 0, hovI = -1, hovOn = false;
+  let boilT = null, boilK = 0, hovI = -1, hovOn = false;
   function drawHover() {
     if (hovI < 0) return;
-    const A = shelf.anchors(hovI); if (!A) return;
-    const r = A.rect, k = boilK % 3, j = (n) => Math.sin(hovI * 5.3 + k * 2.1 + n) * 1.8;
-    hloop.setAttribute('d', scribblePath(r.cx + j(1), r.cy + j(2), r.w * 0.6, r.h * 0.57, hovI * 2.3 + 5 + k * 0.37, 1.9));
+    const A = shelf.anchors(hovI); if (!A?.hull) return;
+    const k = boilK % 3, j = (n) => Math.sin(hovI * 5.3 + k * 2.1 + n) * 1.4;
+    const shift = (dx, dy) => A.hull.map(([x, y]) => [x + dx, y + dy]);
+    loop.setAttribute('d', contourPath(shift(j(1), j(2)), 9, hovI * 2.3 + 5 + k * 0.37, 1.22));
+    loop2.setAttribute('d', contourPath(shift(j(3), j(4)), 17, hovI * 3.1 + 11 + k * 0.53, 1.08));
   }
-  function drawLoops() {
-    if (!loopBox) return;
-    const { cx, cy, w, h, seed } = loopBox, k = boilK % 3, j = (n) => Math.sin(seed * 7.1 + k * 2.3 + n) * 2.2;
-    loop.setAttribute('d', scribblePath(cx + j(1), cy + j(2), w * 0.64, h * 0.6, seed + k * 0.41));
-    loop2.setAttribute('d', scribblePath(cx + w * 0.015 + j(3), cy - h * 0.01 + j(4), w * 0.7, h * 0.655, seed * 3.7 + 11 + k * 0.53));
-  }
-  function boil(on) {
-    clearInterval(boilT); boilT = null;
-    if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) boilT = setInterval(() => { boilK++; drawLoops(); }, 125);
-  }
-  // hover: the loop scribbles itself around the case, boils while the mouse stays, and is wiped off after
-  let hovBoil = null;
   function hover(i) {
-    if (i === shown && showing) i = -1; // the front case already has its loops
-    if (i === hovI) return;
-    if (hovOn) { gsap.to(hloop, { strokeDashoffset: -1, duration: 0.45, ease: 'power2.in', overwrite: true }); hovOn = false; }
-    clearInterval(hovBoil);
-    if (i < 0) { gsap.delayedCall(0.46, () => { if (!hovOn) hovI = -1; }); return; }
+    if (i === hovI && hovOn) return;
+    if (hovOn) { gsap.to([loop, loop2], { strokeDashoffset: -1, duration: 0.4, ease: 'power2.in', overwrite: true }); hovOn = false; }
+    clearInterval(boilT); boilT = null;
+    if (i < 0) { gsap.delayedCall(0.42, () => { if (!hovOn) hovI = -1; }); return; }
     hovI = i; hovOn = true; drawHover();
-    gsap.fromTo(hloop, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out', overwrite: true });
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hovBoil = setInterval(() => { if (!boilT) boilK++; }, 125);
+    gsap.fromTo(loop, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.out', overwrite: true });
+    gsap.fromTo(loop2, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, ease: 'power2.out', delay: 0.15, overwrite: true });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) boilT = setInterval(() => { boilK++; }, 125);
   }
 
   const SPECS = [
-    { key: 'num', side: -1, place: (r) => [r.l - 0.3 * r.w, r.t + r.h * 0.34], text: (c, i, n) => [`Nº ${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`, tiers[c.tier]] },
     { key: 'sticker', side: 1, place: (r) => [r.r + 0.2 * r.w, r.t - r.h * 0.04], text: (c) => ['Live site ↗', (c.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '')] },
     { key: 'disc', side: 1, place: (r) => [r.r + 0.26 * r.w, r.b - r.h * 0.3], text: (c) => ['Disc', `${c.shots.length} screenshots inside`] },
     { key: 'spine', side: -1, place: (r) => [r.l - 0.34 * r.w, r.b + r.h * 0.04], text: (c) => ['Spine', c.kind] },
@@ -97,7 +112,7 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   let shown = -1, showing = false, mobile = false, token = 0;
   const geom = { w: 0, h: 0 };
 
-  function active() { return calls.filter((c) => !mobile || c.key === 'num' || c.key === 'disc'); }
+  function active() { return calls.filter((c) => !mobile || c.key === 'disc'); }
 
   function layout() {
     if (shown < 0) return;
@@ -107,11 +122,11 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
     const avoid = fr ? { r: fr.right - rr.left, t: fr.top - rr.top } : null;
     if (W !== geom.w || Hh !== geom.h) { geom.w = W; geom.h = Hh; svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); }
     for (const c of calls) {
-      if (mobile && c.key !== 'num' && c.key !== 'disc') { c.label.style.visibility = 'hidden'; c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = 'hidden'; continue; }
+      if (mobile && c.key !== 'disc') { c.label.style.visibility = 'hidden'; c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = 'hidden'; continue; }
       c.label.style.visibility = c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = '';
       const p = A[c.key];
       let [lx, ly] = c.place(r);
-      if (mobile) { lx = c.key === 'num' ? 14 : W - 14 - (c.lw || 160); ly = r.t - 22; }
+      if (mobile) { lx = W - 14 - (c.lw || 160); ly = r.t - 22; }
       const lw = c.lw || (c.lw = c.label.offsetWidth || 150);
       if (c.side < 0 && !mobile) lx -= lw;
       lx = Math.max(14, Math.min(W - 14 - lw, lx));
@@ -130,7 +145,6 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
 
   function show(i) {
     token++;
-    if (i === hovI) hover(-1);
     mobile = root.clientWidth < 760;
     shown = i; showing = true;
     const c = items[i];
@@ -141,15 +155,7 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
       k.label.querySelector('span').textContent = b;
     });
     layout();
-    const A = shelf.anchors(i);
-    if (A) {
-      const r = A.rect;
-      loopBox = { cx: r.cx + r.w * 0.02, cy: r.cy, w: r.w, h: r.h, seed: i + 1 };
-      drawLoops(); boil(true);
-    }
     const tl = gsap.timeline();
-    tl.fromTo(loop, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut' }, 0)
-      .fromTo(loop2, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.95, ease: 'power2.inOut' }, 0.3);
     active().forEach((k, n) => {
       const at = 0.15 + n * 0.12;
       tl.fromTo(k.dot, { scale: 0, transformOrigin: 'center', transformBox: 'fill-box' }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, at)
@@ -163,8 +169,6 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   function hide(fast = false) {
     if (!showing) return;
     const d = fast ? 0.18 : 0.35;
-    gsap.to([loop, loop2], { strokeDashoffset: -1, duration: d + 0.15, ease: 'power2.in', stagger: 0.06 });
-    gsap.delayedCall(d + 0.3, () => { if (!showing) boil(false); });
     calls.forEach((k) => {
       gsap.to(k.path, { strokeDashoffset: 1, duration: d, ease: 'power2.in' });
       gsap.to(k.dot, { scale: 0, duration: d * 0.8 });
@@ -175,6 +179,6 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   }
 
   calls.forEach((k) => gsap.set(k.label, { autoAlpha: 0 }));
-  gsap.set([loop, loop2, hloop, ...calls.map((k) => k.path)], { strokeDasharray: 1, strokeDashoffset: 1 });
+  gsap.set([loop, loop2, ...calls.map((k) => k.path)], { strokeDasharray: 1, strokeDashoffset: 1 });
   return { show, hide, layout, hover };
 }

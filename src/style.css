@@ -155,7 +155,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .callouts__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .callouts__loop { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; opacity: .9; }
 .callouts__loop--b { stroke: var(--warm); stroke-width: 4.2; opacity: .95; }
-.callouts__loop--h { stroke: var(--ink); stroke-width: 1.3; opacity: .8; }
 .callouts__line { fill: none; stroke: var(--ink66); stroke-width: 1; }
 .callouts__dot { fill: var(--warm); }
 .callouts__ring { fill: none; stroke: var(--warm); stroke-width: 1; }
@@ -282,3 +281,10 @@ html.has-cursor, html.has-cursor * { cursor: none !important; }
 .cursor.is-pill::after { opacity: 1; transform: translate(-50%, -50%) scale(1); transition-delay: .06s; }
 .cursor.is-down::before { scale: .85; }
 @media (prefers-reduced-motion: reduce) { .cursor::before { transition: none; } }
+
+/* the name of the case in focus, in the free space to the right of MY */
+.hero__now { position: absolute; z-index: 4; left: calc(var(--m) + 25vw); top: calc(56px + 3svh); margin: 0; display: flex; align-items: baseline; gap: 14px; pointer-events: none; }
+.hero__nown { font: 500 12px var(--text); letter-spacing: .12em; color: var(--warm); }
+.hero__nowm { display: block; overflow: hidden; padding: .22em .14em; margin: -.22em -.14em; }
+.hero__nowt { display: block; font-family: var(--display); font-weight: var(--dw); letter-spacing: var(--dls); text-transform: uppercase; font-size: clamp(26px, 2.9vw, 50px); line-height: 1; color: var(--ink); white-space: nowrap; }
+@media (max-width: 760px) { .hero__now { left: auto; right: var(--m); top: 64px; } .hero__nowt { font-size: 22px; } }

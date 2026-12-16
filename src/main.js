@@ -87,7 +87,23 @@ let shelf = null, callouts = null;
 const cursor = createCursor();
 const reveal = () => { const r = $('.hero__canvas').getBoundingClientRect(); const A = shelf?.anchors(shelf.index); return A ? { x: A.rect.cx + r.left, y: A.rect.cy + r.top } : null; };
 
+// the name of the case in focus, up in the free space beside MY: the old name rolls up and out,
+// the new one rolls in from below
+let nowTl = null;
+function setNow(i, animate = true) {
+  const c = CHANNELS[i], t = $('[data-now-name]'), n = $('[data-now-num]');
+  if (t.textContent === c.name && t.dataset.ready) return;
+  t.dataset.ready = '1';
+  nowTl?.kill();
+  if (!animate || reduce) { t.textContent = c.name; n.textContent = pad(i + 1); gsap.set(t, { yPercent: 0 }); return; }
+  nowTl = gsap.timeline()
+    .to(t, { yPercent: -140, duration: 0.32, ease: 'power2.in' })
+    .add(() => { t.textContent = c.name; scrambleTo(n, pad(i + 1)); })
+    .fromTo(t, { yPercent: 140 }, { yPercent: 0, duration: 0.75, ease: 'power3.out' });
+}
+
 function setSpec(i, animate = true) {
+  setNow(i, animate);
   const c = CHANNELS[i];
   const vals = { num: `${pad(i + 1)} / ${pad(CHANNELS.length)}`, name: c.name, kind: c.kind, place: c.place };
   $$('[data-spec]').forEach((el, k) => {
