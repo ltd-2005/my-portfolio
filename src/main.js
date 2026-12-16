@@ -136,7 +136,7 @@ async function bootShelf() {
   try {
     const { createShelf } = await import('./cds.js');
     shelf = await createShelf({
-      canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, onReady: heroReady,
+      canvas: $('.hero__canvas'), roomCanvas: $('.hero__room'), items: CHANNELS, tier, baked, onReady: heroReady,
       onFocus: (i) => { callouts?.hide(); setSpec(i); },
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
