@@ -15,7 +15,7 @@ export function pickTier() {
   };
 }
 
-// resolves to { wood: {map, normal, rough}, surf: {...} } of ImageBitmaps (flipped), or null to bake inline
+// resolves to { surf: {...} } of ImageBitmaps (flipped), or null to bake inline
 export function startBake(level) {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return Promise.resolve(null);
   return new Promise((res) => {
@@ -25,7 +25,7 @@ export function startBake(level) {
     w.onmessage = ({ data }) => {
       clearTimeout(t); w.terminate();
       if (!data.ok) { console.warn('bake worker failed', data.err); res(null); return; }
-      const o = { wood: {}, surf: {} };
+      const o = { surf: {} };
       for (const [k, v] of Object.entries(data.out)) { const [a, b] = k.split('.'); o[a][b] = v; }
       res(o);
     };

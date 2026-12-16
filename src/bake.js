@@ -1,4 +1,4 @@
-// Procedural textures for the shelf (walnut table, case plastic, lid scratches, disc grooves, paper),
+// Procedural textures for the shelf (case plastic, lid scratches, disc grooves, paper),
 // drawn with 2D canvas only (no three.js), so they can be baked in a worker while the 3D code downloads.
 // Each result is a canvas (OffscreenCanvas in the worker).
 
@@ -19,62 +19,6 @@ export function heightToNormal(hc, strength = 1) {
   return out;
 }
 
-// walnut: six boards with their own tone, flowing grain and cathedral figure, open pores and seams
-export function bakeWood(level) {
-  const W2 = level >= 2 ? 3072 : 2048, H2 = W2 / 2, k = W2 / 2048;
-  const c = mkCanvas(W2, H2), g = c.getContext('2d');
-  const hc = mkCanvas(W2 / 2, H2 / 2), h = hc.getContext('2d'); h.fillStyle = '#808080'; h.fillRect(0, 0, hc.width, hc.height);
-  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const boards = 6, bh = H2 / boards;
-  for (let b = 0; b < boards; b++) {
-    const y0 = b * bh, tone = rnd();
-    g.fillStyle = `rgb(${38 + tone * 14 | 0},${26 + tone * 9 | 0},${18 + tone * 6 | 0})`; g.fillRect(0, y0, W2, bh);
-    const drift = g.createLinearGradient(0, 0, W2, 0);
-    for (let q = 0; q <= 6; q++) drift.addColorStop(q / 6, `rgba(${rnd() < 0.5 ? '90,58,34' : '8,5,3'},${0.06 + rnd() * 0.1})`);
-    g.fillStyle = drift; g.fillRect(0, y0, W2, bh);
-    g.save(); g.beginPath(); g.rect(0, y0, W2, bh); g.clip();
-    h.save(); h.beginPath(); h.rect(0, y0 / 2, hc.width, bh / 2); h.clip();
-    const fr = 0.0012 + rnd() * 0.0012, ph = rnd() * 6.28, amp = bh * (0.05 + rnd() * 0.08);
-    for (let l = 0; l < 150 * k; l++) {
-      const yy = y0 + rnd() * bh, light = rnd() < 0.45, lw = (0.5 + rnd() * 2.2) * k;
-      g.strokeStyle = light ? `rgba(150,104,66,${0.05 + rnd() * 0.12})` : `rgba(12,7,4,${0.1 + rnd() * 0.22})`; g.lineWidth = lw; g.beginPath();
-      h.strokeStyle = light ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.14)'; h.lineWidth = lw / 2; h.beginPath();
-      for (let x = 0; x <= W2; x += 12 * k) {
-        const y = yy + Math.sin(x * fr + ph) * amp + Math.sin(x * fr * 4.3 + ph + l) * amp * 0.12;
-        if (x) { g.lineTo(x, y); h.lineTo(x / 2, y / 2); } else { g.moveTo(x, y); h.moveTo(x / 2, y / 2); }
-      }
-      g.stroke(); h.stroke();
-    }
-    if (rnd() < 0.8) {
-      const cx = W2 * (0.2 + rnd() * 0.6), cy = y0 + bh * (0.35 + rnd() * 0.3);
-      for (let a = 0; a < 14; a++) {
-        const span = (60 + a * 42) * k, depth = bh * (0.1 + a * 0.05);
-        g.strokeStyle = `rgba(${a % 2 ? '14,8,5' : '140,96,60'},${0.1 + rnd() * 0.12})`; g.lineWidth = (1 + rnd() * 2) * k;
-        g.beginPath(); g.moveTo(cx - span * 3, cy + depth); g.bezierCurveTo(cx - span, cy + depth, cx - span * 0.4, cy - depth * 0.3, cx + span * 0.2, cy - depth * 0.2);
-        g.bezierCurveTo(cx + span, cy - depth * 0.1, cx + span * 2, cy + depth, cx + span * 3.4, cy + depth); g.stroke();
-      }
-    }
-    for (let q = 0; q < 2200 * k; q++) {
-      const x = rnd() * W2, y = y0 + rnd() * bh, len = (2 + rnd() * 7) * k;
-      g.fillStyle = `rgba(6,3,2,${0.2 + rnd() * 0.35})`; g.fillRect(x, y, len, Math.max(1, k * 0.8));
-      if (q % 3 === 0) { h.fillStyle = 'rgba(0,0,0,.35)'; h.fillRect(x / 2, y / 2, len / 2, 1); }
-    }
-    g.restore(); h.restore();
-    if (b) {
-      g.fillStyle = 'rgba(4,2,1,.85)'; g.fillRect(0, y0 - k, W2, 2 * k);
-      g.fillStyle = 'rgba(160,110,70,.18)'; g.fillRect(0, y0 + k, W2, k);
-      h.fillStyle = '#000'; h.fillRect(0, y0 / 2 - 1, hc.width, 2);
-    }
-  }
-  const normal = heightToNormal(hc, 2.2);
-  const r = mkCanvas(1024, 512), rg = r.getContext('2d'); rg.drawImage(c, 0, 0, 1024, 512);
-  const id = rg.getImageData(0, 0, 1024, 512);
-  for (let q = 0; q < id.data.length; q += 4) { const v = 150 - (id.data[q] - 40) * 1.8; id.data[q] = id.data[q + 1] = id.data[q + 2] = Math.max(90, Math.min(235, v)); }
-  rg.putImageData(id, 0, 0);
-  return { map: c, normal, rough: r };
-}
-
-// small tiling surface maps: frosted plastic, hairline scratches, disc grooves, paper fibre
 export function bakeSurfaces() {
   let seed = 3; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const mk = (w, hgt, fill) => { const c = mkCanvas(w, hgt), g = c.getContext('2d'); g.fillStyle = fill; g.fillRect(0, 0, w, hgt); return [c, g]; };
@@ -96,4 +40,4 @@ export function bakeSurfaces() {
   return { plasticNormal, scratchRough: sc, grooveRough: dc, paperRough: fc, paperNormal };
 }
 
-export function bakeAll(level) { return { wood: bakeWood(level), surf: bakeSurfaces() }; }
+export function bakeAll() { return { surf: bakeSurfaces() }; }

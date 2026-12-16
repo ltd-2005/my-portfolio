@@ -3,7 +3,6 @@
 // from the site's own screenshots. The focused case opens its lid and spins its disc.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { buildRoom, loadModel } from './room.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import gsap from 'gsap';
 import { TIERS } from './data.js';
@@ -246,20 +245,8 @@ function texturesFrom(baked, level) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = aniso;
     return t;
   };
-  const W = src.wood, S = src.surf;
-  // alpha: solid at the front, gone at the back; soft at both sides (tiny, drawn here)
-  const a = document.createElement('canvas'); a.width = 256; a.height = 256;
-  const ag = a.getContext('2d');
-  const gy = ag.createLinearGradient(0, 256, 0, 0); gy.addColorStop(0, '#fff'); gy.addColorStop(0.45, '#fff'); gy.addColorStop(1, '#000');
-  ag.fillStyle = gy; ag.fillRect(0, 0, 256, 256);
-  ag.globalCompositeOperation = 'multiply';
-  const gx = ag.createLinearGradient(0, 0, 256, 0); gx.addColorStop(0, '#000'); gx.addColorStop(0.16, '#fff'); gx.addColorStop(0.84, '#fff'); gx.addColorStop(1, '#000');
-  ag.fillStyle = gx; ag.fillRect(0, 0, 256, 256);
-  const e = document.createElement('canvas'); e.width = 256; e.height = 4;
-  const eg = e.getContext('2d'); eg.fillStyle = gx; eg.fillRect(0, 0, 256, 4);
+  const S = src.surf;
   return {
-    wood: { map: tex(W.map, { srgb: true, rx: 1.3, aniso: 16 }), normal: tex(W.normal, { rx: 1.3 }), rough: tex(W.rough, { rx: 1.3 }),
-      alpha: new THREE.CanvasTexture(a), edgeAlpha: new THREE.CanvasTexture(e) },
     maps: { plasticNormal: tex(S.plasticNormal, { rx: 3, ry: 3 }), scratchRough: tex(S.scratchRough), grooveRough: tex(S.grooveRough),
       paperRough: tex(S.paperRough, { rx: 2, ry: 2 }), paperNormal: tex(S.paperNormal, { rx: 2, ry: 2 }) },
   };
@@ -294,7 +281,7 @@ function makeRay(from, to, radius) {
 }
 
 // ---------- the shelf ----------
-export async function createShelf({ canvas, roomCanvas, items, tier, baked, onReady, onFocus, onSettle, onPick, onHover }) {
+export async function createShelf({ canvas, items, tier, baked, onReady, onFocus, onSettle, onPick, onHover }) {
   const n = items.length;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(tier.dpr);
@@ -322,47 +309,7 @@ export async function createShelf({ canvas, roomCanvas, items, tier, baked, onRe
   const rim = new THREE.DirectionalLight(0x8fa9e8, 0.9); rim.position.set(4, 2.5, -3); scene.add(rim);
 
   const FLOOR_Y = -0.98;
-  const tableP = new URLSearchParams(location.search).has('notable') ? Promise.resolve(null) : loadModel(`${import.meta.env.BASE_URL}models/table.glb`);
-  // a dark walnut table top the cases cast their shadows on; it melts into the dark at the back and sides
-  const TABLE_FRONT = 1.5, TABLE_DEPTH = 9.4, TABLE_W = 17;
-  const tx = texturesFrom(await (baked || null), tier.level), wood = tx.wood;
-  const table = new THREE.Group(); table.rotation.y = -0.16; table.position.x = 0.4; scene.add(table);
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, TABLE_DEPTH), new THREE.MeshPhysicalMaterial({
-    map: wood.map, normalMap: wood.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughnessMap: wood.rough, roughness: 1, metalness: 0,
-    clearcoat: 0.3, clearcoatRoughness: 0.45, transparent: true, alphaMap: wood.alpha, envMapIntensity: 0.5 }));
-  top.rotation.x = -Math.PI / 2; top.position.set(0, FLOOR_Y, TABLE_FRONT - TABLE_DEPTH / 2); top.receiveShadow = true; table.add(top);
-  const edgeMap = wood.map.clone(); edgeMap.repeat.set(4, 0.04); edgeMap.needsUpdate = true;
-  const edge = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, 0.09), new THREE.MeshStandardMaterial({
-    map: edgeMap, color: 0x8a6a52, roughness: 0.7, transparent: true, alphaMap: wood.edgeAlpha }));
-  edge.position.set(0, FLOOR_Y - 0.045, TABLE_FRONT); table.add(edge);
-  // a thin lit bevel along the front edge
-  const lip = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, 0.012), new THREE.MeshBasicMaterial({ color: 0xffc89a, transparent: true, opacity: 0.18, alphaMap: wood.edgeAlpha }));
-  lip.position.set(0, FLOOR_Y - 0.002, TABLE_FRONT + 0.001); table.add(lip);
-  // the table itself is a model (CC-BY-4.0 "Wooden Table" by FlukierJupiter, see README), scaled so its
-  // top reaches from the front edge back to the wall; the flat top above stays as the fallback
-  const tableModel = await tableP;
-  if (tableModel) {
-    const bb = new THREE.Box3().setFromObject(tableModel), sz = bb.getSize(new THREE.Vector3());
-    const k = TABLE_DEPTH / sz.z, wrap = new THREE.Group();
-    tableModel.position.set(-(bb.min.x + bb.max.x) / 2, -bb.max.y, -bb.max.z);
-    wrap.add(tableModel); wrap.scale.setScalar(k); wrap.position.set(0, FLOOR_Y, TABLE_FRONT);
-    tableModel.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.material.envMapIntensity = 0.5; } });
-    table.add(wrap); top.visible = edge.visible = lip.visible = false;
-  }
-  const roomParts = new URLSearchParams(location.search).has('noroom') ? { wall: new THREE.Group() } : buildRoom({ parent: table, floorY: FLOOR_Y, W, H, T, level: tier.level });
-  // the wall and window go on layer 1 and are baked into a canvas behind the hero type, so "MY" can sit
-  // between the wall and the cases; lights shine on both layers
-  roomParts.wall.traverse((o) => o.layers.set(1));
-  scene.traverse((o) => { if (o.isLight) o.layers.enable(1); });
-  const roomCtx = roomCanvas?.getContext('2d');
-  function bakeRoom() {
-    if (!roomCtx) return;
-    roomCanvas.width = canvas.width; roomCanvas.height = canvas.height;
-    camera.layers.set(1); renderer.render(scene, camera); roomCtx.drawImage(canvas, 0, 0); camera.layers.set(0);
-    roomCanvas.classList.add('is-in');
-  }
-  // the window model lands a moment later: bake the wall again with it in place
-  roomParts.ready?.then(() => { if (roomCanvas?.classList.contains('is-in')) requestAnimationFrame(bakeRoom); });
+  const tx = texturesFrom(await (baked || null), tier.level);
   const ray = makeRay(key.position.clone(), new THREE.Vector3(-0.8, FLOOR_Y, 0.3), 2.4); scene.add(ray);
 
   let motes = null;
@@ -650,14 +597,11 @@ export async function createShelf({ canvas, roomCanvas, items, tier, baked, onRe
   cases.forEach((k) => place(k, 0));
   renderer.render(scene, camera);
   onReady?.();
-  // the wall fades in just after the shelf is up, once its models are in (or after 6 s at most),
-  // so it never holds the first frame back and never swaps in front of the visitor
-  Promise.race([roomParts.ready, new Promise((r) => setTimeout(r, 6000))]).then(() => setTimeout(() => requestAnimationFrame(bakeRoom), 60));
 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
   io.observe(canvas);
   let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); bakeRoom(); onSettle?.(cur); }, 140); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); onSettle?.(cur); }, 140); });
 
   return {
     intro, focus, flyAway, flyBack, anchors,
