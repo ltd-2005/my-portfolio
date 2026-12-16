@@ -13,6 +13,12 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function createSleeve({ root, items, onClose, onChange, coverOf }) {
   const page = root.querySelector('.sleeve__page');
   const body = root.querySelector('.sleeve__body');
+  // full-screen swipe between projects: a panel sweeps across, the next project is rendered under it
+  const wipe = document.createElement('div');
+  wipe.className = 'sleeve__wipe'; wipe.setAttribute('aria-hidden', 'true');
+  wipe.innerHTML = '<span class="sleeve__wn"></span><span class="sleeve__wt"></span>';
+  root.appendChild(wipe);
+  const wn = wipe.querySelector('.sleeve__wn'), wt = wipe.querySelector('.sleeve__wt');
   const num = root.querySelector('[data-num]');
   const dial = root.querySelector('.sleeve__dial');
   let cur = 0, open = false, busy = false, origin = { x: innerWidth / 2, y: innerHeight / 2 }, io = null;
@@ -22,10 +28,10 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
   function shotsHTML(c) {
     const spans = ['full', 'half', 'half'];
     return c.shots.map((src, k) => `<figure class="shot shot--${spans[k % spans.length]}" data-fig>
-      <div class="shot__frame">
+      <div class="shot__frame"><div class="shot__clip">
         <img src="${esc(src)}" srcset="${esc(src.replace('.webp', '-sm.webp'))} 720w, ${esc(src)} 1372w"
           sizes="${k ? '(max-width: 640px) 100vw, 50vw' : '100vw'}" width="1372" height="858"
-          alt="${esc(c.name)}, screenshot ${k + 1}" decoding="async" ${k ? 'loading="lazy"' : ''}>
+          alt="${esc(c.name)}, screenshot ${k + 1}" decoding="async" ${k ? 'loading="lazy"' : ''}></div>
         <i class="x x--tl"></i><i class="x x--tr"></i><i class="x x--bl"></i><i class="x x--br"></i>
       </div>
       <figcaption class="fig"><svg class="fig__svg" aria-hidden="true"><path pathLength="1" d=""/><circle r="3.5"/></svg>
@@ -137,15 +143,32 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
     gsap.delayedCall(1.1, () => { scrambleTo(n, n.textContent); scrambleTo(t, t.textContent, 60); });
   }
 
-  function go(i) {
+  function go(i, dir) {
     if (busy) return;
-    i = (i + items.length) % items.length;
+    const n = items.length;
+    i = (i + n) % n;
     if (i === cur && open) return;
+    // direction: +1 sweeps right to left (next), -1 left to right (previous)
+    dir = dir || ((i - cur + n) % n <= n / 2 ? 1 : -1);
     busy = true; cur = i;
-    gsap.timeline({ onComplete: () => { busy = false; } })
-      .to(body, { autoAlpha: 0, y: -30, duration: 0.3, ease: 'power2.in' })
-      .add(() => { render(i); onChange?.(i); history.replaceState(null, '', `#cd-${i + 1}`); })
-      .fromTo(body, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+    const swap = () => { render(i); onChange?.(i); history.replaceState(null, '', `#cd-${i + 1}`); };
+    if (reduce) {
+      gsap.timeline({ onComplete: () => { busy = false; } })
+        .to(body, { autoAlpha: 0, duration: 0.2 }).add(swap).to(body, { autoAlpha: 1, duration: 0.3 });
+      return;
+    }
+    wn.textContent = `Nº ${pad(i + 1)} / ${pad(n)}`; wt.textContent = items[i].name;
+    gsap.timeline({ onComplete: () => { busy = false; gsap.set(wipe, { visibility: 'hidden' }); gsap.set(page, { clearProps: 'transform' }); } })
+      .set(wipe, { visibility: 'visible', xPercent: 100 * dir })
+      .set([wn, wt], { xPercent: 0, autoAlpha: 1 })
+      .to(wipe, { xPercent: 0, duration: 0.62, ease: 'expo.inOut' }, 0)
+      .to(page, { xPercent: -14 * dir, duration: 0.62, ease: 'expo.inOut' }, 0)
+      .fromTo([wn, wt], { x: 120 * dir }, { x: 0, duration: 0.8, ease: 'expo.out', stagger: 0.05 }, 0.18)
+      .add(swap)
+      .set(page, { xPercent: 14 * dir })
+      .to(wipe, { xPercent: -100 * dir, duration: 0.7, ease: 'expo.inOut' }, '+=0.12')
+      .to([wn, wt], { x: -80 * dir, duration: 0.7, ease: 'expo.inOut' }, '<')
+      .to(page, { xPercent: 0, duration: 0.7, ease: 'expo.inOut' }, '<');
   }
 
   function show(i, at) {
@@ -176,15 +199,15 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.go) go(+b.dataset.go);
-    else if ('next' in b.dataset) go(cur + 1);
-    else if ('prev' in b.dataset) go(cur - 1);
+    else if ('next' in b.dataset) go(cur + 1, 1);
+    else if ('prev' in b.dataset) go(cur - 1, -1);
     else if ('close' in b.dataset) hide();
   });
   addEventListener('keydown', (e) => {
     if (!open) return;
     if (e.key === 'Escape') { e.preventDefault(); hide(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1, 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1, -1); }
   });
 
   return { show, hide, get open() { return open; }, get current() { return cur; } };
