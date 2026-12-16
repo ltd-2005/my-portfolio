@@ -2,10 +2,13 @@ import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { PROFILE, CHANNELS, TIERS, STATEMENT, MARQUEE, PRINCIPLES, CREDITS } from './data.js';
+import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, MARQUEE, MARQUEE2, PRINCIPLES, CREDITS } from './data.js';
 import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
 import { createCallouts, scrambleTo } from './callouts.js';
+import { grain, richText, createMarquee, kinetic, mouseParallax } from './fx.js';
+
+grain();
 
 gsap.registerPlugin(ScrollTrigger);
 gsap.config({ force3D: 'auto' });
@@ -55,15 +58,19 @@ function closeMore() {
 // ---------- content from data ----------
 $('[data-hero-back]').textContent = PROFILE.heroBack;
 $('[data-hero-front]').textContent = PROFILE.heroFront;
-$('.statement__text').textContent = STATEMENT;
-$('.about__text').textContent = `I design and build motion-rich websites from a reference, a brief and a lot of measuring. Every site here started as a study of something great and ended as its own thing, tuned until it scrolls like glass on a laptop and a phone.`;
+const fillChars = new Map();
+fillChars.set($('.statement__text'), richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' }));
+fillChars.set($('.about__text'), richText($('.about__text'), ABOUT, { chars: true, cls: 'fc' }));
 $('[data-credit]').textContent = CREDITS;
 $('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k">${esc(p.k)}</span></li>`).join('');
 $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(TIERS[t])}</li>` + CHANNELS.map((c, i) => c.tier !== t ? '' :
   `<li><button type="button" data-watch="${i}"><span>Nº ${pad(i + 1)}</span><span>${esc(c.name)}</span><span>${esc(c.kind)}</span></button></li>`).join('')).join('');
-const mItems = MARQUEE.map((w) => `<span class="marquee__item">${esc(w)}<span class="marquee__star">✳</span></span>`).join('');
-$('.marquee__track').innerHTML = mItems + mItems;
+// two marquees in the panel: words mixed with photo pills cut from the sites' own screenshots
+const pills = CHANNELS.map((c) => ({ src: c.shots[0].replace('.webp', '-sm.webp') }));
+const mix = (words, off) => words.flatMap((w, k) => (k % 2 ? [{ text: w }, pills[(k + off) % pills.length]] : [{ text: w }]));
+createMarquee($('[data-marquee="a"]'), mix(MARQUEE, 0), { velocity: () => lenis.velocity || 0 });
+createMarquee($('[data-marquee="b"]'), mix(MARQUEE2, 5), { dir: 1, speed: 0.035, velocity: () => lenis.velocity || 0 });
 
 if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse. Tap a case to open.';
 
@@ -225,15 +232,6 @@ $$('.work__list button').forEach((b) => {
 $('.work__preview').addEventListener('click', () => openCase(workIdx));
 
 // ---------- text helpers ----------
-function splitChars(el, cls = 'c') {
-  const text = el.textContent; el.setAttribute('aria-label', text); el.textContent = '';
-  text.split(' ').forEach((word, wi, arr) => {
-    const w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden', 'true');
-    [...word].forEach((ch) => { const s = document.createElement('span'); s.className = cls; s.textContent = ch; w.appendChild(s); });
-    el.appendChild(w); if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '));
-  });
-  return $$('.' + cls, el);
-}
 function maskChars(el) {
   const text = el.textContent; el.setAttribute('aria-label', text); el.textContent = '';
   const out = [];
@@ -270,9 +268,8 @@ function heroIntro() {
 
 // ---------- reveals ----------
 if (!reduce) {
-  $$('[data-fill]').forEach((el) => {
-    const chars = splitChars(el, 'fc');
-    gsap.to(chars, { color: '#ede9e3', stagger: 0.02, ease: 'none',
+  fillChars.forEach((chars, el) => {
+    gsap.fromTo(chars, { opacity: 0.16 }, { opacity: 1, stagger: 0.02, ease: 'none',
       scrollTrigger: { trigger: el, start: 'top 80%', end: 'bottom 45%', scrub: true } });
   });
   $$('[data-chars]').forEach((el) => {
@@ -286,14 +283,16 @@ if (!reduce) {
   gsap.from('.work__preview', { clipPath: 'inset(22% 22% 22% 22%)', duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.work__preview', start: 'top 85%' } });
   gsap.from('.contact__big > .m > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.contact__big', start: 'top 88%' } });
 
-  // marquee: steady drift, nudged by scroll speed (eased), never changes width
-  const track = $('.marquee__track'); let x = 0, boost = 0;
-  gsap.ticker.add((t, dt) => {
-    const half = track.scrollWidth / 2; if (!half) return;
-    boost += (Math.min(Math.abs(lenis.velocity || 0), 40) * 0.08 - boost) * 0.08;
-    x -= (0.045 + boost * 0.02) * dt; if (-x >= half) x += half;
-    track.style.transform = `translate3d(${x}px,0,0)`;
-  });
+  // scroll parallax: backgrounds drift slower than the page around them
+  gsap.fromTo('.work__screen', { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: '.work__preview', start: 'top bottom', end: 'bottom top', scrub: true } });
+  $$('[data-speed]').forEach((el) => gsap.fromTo(el, { yPercent: -+el.dataset.speed }, { yPercent: +el.dataset.speed, ease: 'none',
+    scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+
+  // one dark section: the panel's paper turns to night as the work list arrives, and back after it
+  const night = { '--bg': '#0b0a09', '--ink': '#ede9e3', '--hi': '#ffb46b' }, paper = { '--bg': '#ebe5da', '--ink': '#16130f', '--hi': '#b5531c' };
+  gsap.set(moreEl, paper);
+  ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%',
+    onToggle: (st) => gsap.to(moreEl, { ...(st.isActive ? night : paper), duration: 0.9, ease: 'power2.inOut', overwrite: true }) });
 
   // end of page: everything but the wordmark slides to its nearest edge
   const exits = $$('[data-exit]');
@@ -302,6 +301,9 @@ if (!reduce) {
       y: (i, el) => (el.dataset.exit === 'bottom' ? 160 : 0), autoAlpha: 0, ease: 'power2.in', stagger: 0.04 }, 0.5)
     .from('.foot__mark', { yPercent: 40, ease: 'none' }, 0);
 }
+
+kinetic($('.contact__big .m > span'));
+mouseParallax(moreEl);
 
 // debug seek for screenshots: ?debug
 if (params.has('debug')) window.__debug = { openCase, sleeve, lenis, get shelf() { return shelf; } };

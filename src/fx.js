@@ -1,0 +1,108 @@
+// Page effects shared by the panel and the project page: grain, rich text with emphasis,
+// marquees with photo pills, kinetic type, cursor parallax and halftone.
+import gsap from 'gsap';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(pointer: fine)').matches;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- grain: a small baked noise tile, laid over the background at low strength ----------
+export function grain() {
+  const S = 180, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), id = g.createImageData(S, S);
+  for (let q = 0; q < id.data.length; q += 4) { const v = Math.random() * 255; id.data[q] = id.data[q + 1] = id.data[q + 2] = v; id.data[q + 3] = 22 + Math.random() * 18; }
+  g.putImageData(id, 0, 0);
+  document.documentElement.style.setProperty('--grain', `url(${c.toDataURL('image/png')})`);
+}
+
+// ---------- rich text: *bold* and _accent_ marks, split into words and (optionally) characters.
+// Emphasis classes sit on every piece from the first frame, so coloured words never lag behind.
+export function richText(el, text, { chars = false, cls = 'c' } = {}) {
+  el.setAttribute('aria-label', text.replace(/[*_]/g, ''));
+  const out = [];
+  let html = '', bold = false, acc = false;
+  const tokens = text.split(/(\*|_|\s+)/).filter((t) => t !== '');
+  let word = '';
+  const flush = () => { if (word) { html += `<span class="w" aria-hidden="true">${word}</span>`; word = ''; } };
+  for (const t of tokens) {
+    if (t === '*') { bold = !bold; continue; }
+    if (t === '_') { acc = !acc; continue; }
+    if (/^\s+$/.test(t)) { flush(); html += ' '; continue; }
+    const em = `${bold ? ' em-b' : ''}${acc ? ' em-a' : ''}`;
+    word += chars ? [...t].map((ch) => `<span class="${cls}${em}">${esc(ch)}</span>`).join('') : `<span class="${em.trim()}">${esc(t)}</span>`;
+  }
+  flush();
+  el.innerHTML = html;
+  if (chars) out.push(...el.querySelectorAll('.' + cls));
+  return out;
+}
+
+// ---------- marquee: words mixed with photo pills. Hover turns a word bold and warm; its
+// neighbours slide aside to keep their distance. Width never changes in layout (the bold copy
+// is an overlay and the shift is a transform), so the loop never jumps.
+export function createMarquee(el, items, { speed = 0.045, dir = -1, velocity = () => 0 } = {}) {
+  const one = items.map((it) => it.src
+    ? `<span class="mq__pill"><img src="${esc(it.src)}" alt="" decoding="async" loading="lazy"></span>`
+    : `<span class="mq__word"><span class="mq__r">${esc(it.text)}</span><span class="mq__b" aria-hidden="true">${esc(it.text)}</span></span>`).join('<span class="mq__sep" aria-hidden="true">✳</span>');
+  el.innerHTML = `<div class="mq__track">${one}<span class="mq__sep" aria-hidden="true">✳</span>${one}<span class="mq__sep" aria-hidden="true">✳</span></div>`;
+  const track = el.firstElementChild;
+  const kids = [...track.children];
+  let x = 0, boost = 0, alive = true;
+  const tick = (t, dt) => {
+    if (!alive) return;
+    if (!el.isConnected) { alive = false; gsap.ticker.remove(tick); return; }
+    const half = track.scrollWidth / 2; if (!half) return;
+    boost += (Math.min(Math.abs(velocity()), 40) * 0.08 - boost) * 0.08;
+    if (!reduce) x += dir * (speed + boost * 0.02) * dt;
+    if (-x >= half) x += half; if (x > 0) x -= half;
+    track.style.transform = `translate3d(${x}px,0,0)`;
+  };
+  gsap.ticker.add(tick);
+  if (fine) kids.forEach((k, i) => {
+    if (!k.classList.contains('mq__word')) return;
+    k.addEventListener('mouseenter', () => {
+      const r = k.querySelector('.mq__r').offsetWidth, b = k.querySelector('.mq__b').offsetWidth;
+      const push = Math.max(0, (b - r) / 2) + 14;
+      k.classList.add('is-on');
+      kids.forEach((o, j) => { if (j !== i) o.style.transform = `translateX(${j < i ? -push : push}px)`; });
+    });
+    k.addEventListener('mouseleave', () => { k.classList.remove('is-on'); kids.forEach((o) => { o.style.transform = ''; }); });
+  });
+  return { destroy() { alive = false; gsap.ticker.remove(tick); } };
+}
+
+// ---------- kinetic type: each letter swells in weight and width as the mouse comes near,
+// and settles back when it leaves. Reacts to the mouse only, never to scroll.
+export function kinetic(el) {
+  if (!fine || reduce) return;
+  const text = el.textContent;
+  el.setAttribute('aria-label', text);
+  el.innerHTML = [...text].map((ch) => (ch === ' ' ? ' ' : `<span class="kt" aria-hidden="true">${esc(ch)}</span>`)).join('');
+  const cs = [...el.querySelectorAll('.kt')];
+  const vals = cs.map(() => ({ w: 0 }));
+  let mx = -1e4, my = -1e4, raf = 0;
+  const draw = () => {
+    raf = 0; let moving = false;
+    const rs = cs.map((c) => c.getBoundingClientRect());
+    cs.forEach((c, i) => {
+      const r = rs[i], d = Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my);
+      const target = Math.max(0, 1 - d / 260), v = vals[i];
+      v.w += (target - v.w) * 0.2; if (Math.abs(target - v.w) > 0.003) moving = true;
+      c.style.fontVariationSettings = `'wght' ${(400 + v.w * 300).toFixed(0)}, 'wdth' ${(100 - v.w * 22).toFixed(1)}`;
+    });
+    if (moving) raf = requestAnimationFrame(draw);
+  };
+  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });
+  document.addEventListener('pointerleave', () => { mx = my = -1e4; if (!raf) raf = requestAnimationFrame(draw); });
+}
+
+// ---------- cursor parallax: [data-depth] elements drift a few pixels against the pointer ----------
+export function mouseParallax(root) {
+  if (!fine || reduce) return;
+  const qt = new WeakMap();   // elements can come and go (the project page re-renders), so look them up live
+  const get = (el) => { let o = qt.get(el); if (!o) { o = { x: gsap.quickTo(el, 'x', { duration: 0.9, ease: 'power3.out' }), y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power3.out' }) }; qt.set(el, o); } return o; };
+  root.addEventListener('pointermove', (e) => {
+    const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
+    root.querySelectorAll('[data-depth]').forEach((el) => { const d = +el.dataset.depth, o = get(el); o.x(-nx * d); o.y(-ny * d); });
+  }, { passive: true });
+}

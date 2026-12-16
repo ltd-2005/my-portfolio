@@ -57,13 +57,13 @@
   <div class="more__scroll">
     <div class="more__inner">
   <section class="statement grid" aria-label="Statement">
-    <p class="statement__text" data-fill></p>
+    <p class="statement__text" data-fill data-depth="10"></p>
   </section>
 
-  <div class="marquee" aria-hidden="true"><div class="marquee__track"></div></div>
+  <div class="mq" data-marquee="a" aria-hidden="true"></div>
 
   <section class="work grid" id="work">
-    <h2 class="h2 work__title" data-chars>The shelf</h2>
+    <h2 class="h2 work__title" data-chars data-depth="14">The shelf</h2>
     <ol class="work__list"></ol>
     <button class="work__preview" type="button" aria-label="Open this case">
       <span class="work__screen"></span>
@@ -72,17 +72,19 @@
   </section>
 
   <section class="principles grid" aria-label="Principles">
-    <h2 class="h2 principles__title" data-chars>How I work</h2>
+    <h2 class="h2 principles__title" data-chars data-depth="12">How I work</h2>
     <ol class="principles__list"></ol>
   </section>
 
   <section class="about grid" id="about">
-    <h2 class="h2 about__title" data-chars>About</h2>
+    <h2 class="h2 about__title" data-chars data-depth="18">About</h2>
     <p class="about__text" data-fill></p>
   </section>
 
+  <div class="mq mq--b" data-marquee="b" aria-hidden="true"></div>
+
   <section class="contact grid" id="contact">
-    <a class="contact__big" href="#contact" data-contact><span class="m"><span>Say hello →</span></span></a>
+    <a class="contact__big" href="#contact" data-contact data-depth="8"><span class="m"><span>Say hello →</span></span></a>
     <ul class="contact__links"></ul>
   </section>
 <footer class="foot grid">
