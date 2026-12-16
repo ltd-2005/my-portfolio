@@ -396,7 +396,7 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
   const wrap = (i) => ((Math.round(i) % n) + n) % n;
   const offset = (i) => { const d = i - st.f; return d - n * Math.round(d / n); }; // nearest way round the loop
   // x stations and sizes by distance from the centre: the middle three are large, the centre largest
-  const XS = { wide: [0, 3.0, 4.95, 6.15, 7.35, 8.55], narrow: [0, 2.15, 3.5, 4.5, 5.5, 6.5] };
+  const XS = { wide: [0, 2.45, 4.3, 5.55, 6.8, 8.05], narrow: [0, 1.8, 3.1, 4.2, 5.3, 6.4] };
   const SC = [1.5, 1.1, 0.84, 0.8, 0.78, 0.76];
   const lerpTab = (tab, ad) => { const k = Math.min(Math.floor(ad), tab.length - 2), f = Math.min(1, ad - k); return tab[k] + (tab[k + 1] - tab[k]) * f; };
   function place(k, t) {
