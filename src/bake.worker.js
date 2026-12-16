@@ -4,8 +4,8 @@ import { bakeAll } from './bake.js';
 
 self.onmessage = async ({ data: { level } }) => {
   try {
-    const { wood, surf } = bakeAll(level);
-    const flat = { ...Object.fromEntries(Object.entries(wood).map(([k, v]) => ['wood.' + k, v])), ...Object.fromEntries(Object.entries(surf).map(([k, v]) => ['surf.' + k, v])) };
+    const { surf } = bakeAll(level);
+    const flat = Object.fromEntries(Object.entries(surf).map(([k, v]) => ['surf.' + k, v]));
     const out = {};
     for (const [k, c] of Object.entries(flat)) out[k] = await createImageBitmap(c, { imageOrientation: 'flipY' });
     self.postMessage({ ok: true, out }, Object.values(out));
