@@ -1,5 +1,6 @@
 // Custom cursor: a small dot that sits exactly on the pointer (no lag, no trail) and morphs
-// into a pill over anything that can be clicked. Fine pointers only; touch keeps the system cursor.
+// into a solid pill reading "VIEW"
+// over anything that can be clicked. Fine pointers only; touch keeps the system cursor.
 const CLICKABLE = 'a[href], button:not([disabled]), [role="button"], label[for], summary, [data-cursor]';
 
 export function createCursor() {

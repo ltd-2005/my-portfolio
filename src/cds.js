@@ -134,6 +134,15 @@ function drawSpine(cv, c, i) {
   g.restore();
 }
 
+function hull2d(p) {
+  p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
 function canvasTex(w, h) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -157,6 +166,12 @@ function sharedParts() {
   };
   const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.12, roughnessMap: maps.scratchRough, metalness: 0, specularIntensity: 0.45,
     envMapIntensity: 0.5, depthWrite: false, transparent: true, ...ADD });
+  // soft-clip the reflection: highlights read as faint streaks and can never white out the print
+  shine.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
+      `#include <dithering_fragment>
+       gl_FragColor.rgb = gl_FragColor.rgb / (1.0 + gl_FragColor.rgb * 6.0) * 0.9;`);
+  };
   const silver = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd2, roughness: 0.3, roughnessMap: maps.grooveRough, metalness: 1,
     iridescence: 0.9, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620 });
   const paper = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 0.9, roughnessMap: maps.paperRough, normalMap: maps.paperNormal, normalScale: new THREE.Vector2(0.4, 0.4) });
@@ -408,8 +423,8 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
 
   // light: a generous warm key from the upper left, a cool rim, low fill
   scene.add(new THREE.HemisphereLight(0x3a3430, 0x0b0a09, 0.4));
-  const key = new THREE.SpotLight(0xffb46b, 150, 24, 0.5, 0.7, 1.5);
-  key.position.set(-4.6, 5.4, 4.2); key.target.position.set(0.6, -0.4, 0);
+  const key = new THREE.SpotLight(0xffb46b, 125, 24, 0.5, 0.75, 1.5);
+  key.position.set(-5.6, 5.4, 4.0); key.target.position.set(-0.7, -0.4, 0);
   key.castShadow = true; key.shadow.mapSize.set(tier.shadow, tier.shadow);
   key.shadow.bias = -0.0003; key.shadow.normalBias = 0.015; key.shadow.camera.near = 2; key.shadow.camera.far = 16;
   scene.add(key, key.target);
@@ -431,12 +446,12 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   // a thin lit bevel along the front edge
   const lip = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, 0.012), new THREE.MeshBasicMaterial({ color: 0xffc89a, transparent: true, opacity: 0.18, alphaMap: wood.edgeAlpha }));
   lip.position.set(0, FLOOR_Y - 0.002, TABLE_FRONT + 0.001); table.add(lip);
-  const ray = makeRay(key.position.clone(), new THREE.Vector3(0.4, FLOOR_Y, 0.3), 2.4); scene.add(ray);
+  const ray = makeRay(key.position.clone(), new THREE.Vector3(-0.8, FLOOR_Y, 0.3), 2.4); scene.add(ray);
 
   let motes = null;
   if (tier.motes) {
     const m = tier.motes, pos = new Float32Array(m * 3), seed = new Float32Array(m);
-    const end = new THREE.Vector3(0.4, FLOOR_Y, 0.3);
+    const end = new THREE.Vector3(-0.8, FLOOR_Y, 0.3);
     for (let k = 0; k < m; k++) {
       const t = Math.random(); const p = key.position.clone().lerp(end, t); const r = 0.1 + t * 1.8;
       pos[k * 3] = p.x + (Math.random() - 0.5) * r; pos[k * 3 + 1] = p.y + (Math.random() - 0.5) * r * 0.6; pos[k * 3 + 2] = p.z + (Math.random() - 0.5) * r;
@@ -480,7 +495,7 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     const dH = H / (narrow ? 0.3 : 0.36) / (2 * tan);
     const dW = W / (narrow ? 0.62 : 0.3) / (2 * tan * camera.aspect);
     const d = Math.max(dH, dW);
-    home.sx = camera.aspect > 1.2 ? -0.62 : 0;
+    home.sx = 0;
     home.pos.set(home.sx, 0.42, d);
     home.look.set(home.sx, narrow ? -0.02 : -0.1, 0);
     camera.position.copy(home.pos); look.copy(home.look);
@@ -488,27 +503,26 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
   }
   fit();
 
-  const BASE_YAW = 0.34;
   const wrap = (i) => ((Math.round(i) % n) + n) % n;
   const offset = (i) => { const d = i - st.f; return d - n * Math.round(d / n); }; // nearest way round the loop
   // x stations and sizes by distance from the centre: the middle three are large, the centre largest
-  const XS = { wide: [0, 2.62, 4.55, 5.75, 6.95, 8.15], narrow: [0, 1.95, 3.3, 4.3, 5.3, 6.3] };
-  const SC = [1.34, 1.1, 0.84, 0.8, 0.78, 0.76];
+  const XS = { wide: [0, 3.0, 4.95, 6.15, 7.35, 8.55], narrow: [0, 2.15, 3.5, 4.5, 5.5, 6.5] };
+  const SC = [1.5, 1.1, 0.84, 0.8, 0.78, 0.76];
   const lerpTab = (tab, ad) => { const k = Math.min(Math.floor(ad), tab.length - 2), f = Math.min(1, ad - k); return tab[k] + (tab[k + 1] - tab[k]) * f; };
   function place(k, t) {
     const d = offset(k.i), ad = Math.abs(d), sg = Math.sign(d);
     const x = sg * lerpTab(narrow ? XS.narrow : XS.wide, ad) * st.spread;
     const sc = lerpTab(SC, ad) * (narrow ? 0.92 : 1);
     const g = k.group;
-    g.position.set(x, 0, -Math.min(ad, 4) * 0.8);
-    const yaw = BASE_YAW - Math.max(-2.5, Math.min(2.5, d)) * 0.26;
-    g.rotation.set(-0.09 + bank * 0.025, yaw + bank * 0.16, 0.025 * Math.max(-2, Math.min(2, d)) - bank * 0.03);
+    g.position.set(x, 0, -Math.min(ad, 4) * 0.8 + Math.max(0, 1 - ad) * 0.45);
+    const yaw = -Math.max(-2.5, Math.min(2.5, d)) * 0.3;
+    g.rotation.set(-0.09 + bank * 0.025, yaw + bank * 0.16, 0.02 * Math.max(-2, Math.min(2, d)) - bank * 0.03);
     g.scale.setScalar(sc);
     g.visible = ad < 4.6;
     const focus = Math.max(0, 1 - ad);
     const b = k.body, s = k.st;
     const hv = s.hov;
-    b.position.set(s.dx, s.dy + Math.sin(t * 1.05 + k.i * 1.7) * 0.035 * st.bob * (0.4 + focus * 0.6) + hv * 0.08, s.dz + hv * 0.3);
+    b.position.set(s.dx, s.dy + Math.sin(t * 1.05 + k.i * 1.7) * 0.035 * st.bob * (0.4 + focus * 0.6) + hv * 0.07, s.dz + hv * 0.2);
     b.rotation.set(s.rx - hv * 0.05, s.ry - hv * yaw * 0.4, hv * 0.02);
     b.scale.setScalar(s.s);
     k.lid.rotation.y = -s.open;
@@ -552,10 +566,12 @@ export async function createShelf({ canvas, items, tier, onReady, onFocus, onSet
     const corners = [[-W / 2, H / 2, T / 2], [W / 2, H / 2, T / 2], [-W / 2, -H / 2, T / 2], [W / 2, -H / 2, T / 2], [-W / 2, H / 2, -T / 2], [-W / 2, -H / 2, -T / 2]].map(([x, y, z]) => toScreen(k.body, x, y, z));
     const xs = corners.map((p) => p.x), ys = corners.map((p) => p.y);
     const rect = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
+    const pts = [...corners, ...[[-W / 2, H / 2, -T / 2], [W / 2, H / 2, -T / 2], [W / 2, -H / 2, -T / 2], [-W / 2, -H / 2, -T / 2]].map(([x, y, z]) => toScreen(k.body, x, y, z)),
+      ...[[0, H / 2], [W - 0.012, H / 2], [W - 0.012, -H / 2], [0, -H / 2]].map(([x, y]) => toScreen(k.lid, x, y, 0.007))].map((q) => [q.x, q.y]);
     rect.cx = (rect.l + rect.r) / 2; rect.cy = (rect.t + rect.b) / 2; rect.w = rect.r - rect.l; rect.h = rect.b - rect.t;
     const bx = W - 0.012 - 0.028 - 0.6; // booklet centre in lid space
     return {
-      rect,
+      rect, hull: hull2d(pts),
       num: toScreen(k.lid, bx - 0.5, 0.57, 0.0),
       sticker: toScreen(k.lid, bx - 0.6 + 1.2 * 0.82, 0.6 - 1.2 * 0.55, 0.0),
       disc: toScreen(k.discG, 0.36, -0.32, 0.004),
