@@ -91,7 +91,7 @@ function drawCover(cv, c, i, n, img) {
   g.fillStyle = 'rgba(237,233,227,.28)';
   g.fillRect(p, S - S * 0.115, S - p * 2, Math.max(1, S / 512));
   g.fillStyle = 'rgba(237,233,227,.72)'; g.font = `400 ${S * 0.024}px ${MONO}`; g.textBaseline = 'middle';
-  g.fillText(`${c.kind} · ${c.place}`.toUpperCase(), p, S - S * 0.068);
+  g.fillText(`${c.kind} / ${c.place}`.toUpperCase(), p, S - S * 0.068);
   g.textAlign = 'right'; g.fillStyle = '#ffb46b'; g.fillText(TIERS[c.tier].toUpperCase(), S - p, S - S * 0.068); g.textAlign = 'left';
 }
 
@@ -105,7 +105,7 @@ function drawDisc(cv, c, img) {
   gr.addColorStop(0, 'rgba(11,10,9,.15)'); gr.addColorStop(0.75, 'rgba(11,10,9,.25)'); gr.addColorStop(1, 'rgba(11,10,9,.8)');
   g.fillStyle = gr; g.fillRect(0, 0, S, S);
   // rim text
-  const txt = `${c.name} · ${c.kind} · ${c.place} · MY WORKS · `.toUpperCase();
+  const txt = `${c.name} / ${c.kind} / ${c.place} / MY WORKS / `.toUpperCase();
   g.fillStyle = 'rgba(237,233,227,.9)'; g.font = `500 ${S * 0.03}px ${MONO}`; g.textBaseline = 'middle'; g.textAlign = 'center';
   const rr = r * 0.88, step = (S * 0.03 * 0.66) / rr;
   let a = -Math.PI / 2;

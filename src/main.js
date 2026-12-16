@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { PROFILE, CHANNELS, TIERS, STATEMENT, MARQUEE, PRINCIPLES, CREDITS } from './data.js';
 import { createSleeve } from './sleeve.js';
+import { createCursor } from './cursor.js';
 import { createCallouts, scrambleTo } from './callouts.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -64,7 +65,7 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(
 const mItems = MARQUEE.map((w) => `<span class="marquee__item">${esc(w)}<span class="marquee__star">✳</span></span>`).join('');
 $('.marquee__track').innerHTML = mItems + mItems;
 
-if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse · tap a case to open';
+if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse. Tap a case to open.';
 
 // ---------- clock ----------
 function tick() {
@@ -83,6 +84,7 @@ const cap = new Promise((r) => setTimeout(r, 4500));
 
 // ---------- the shelf of cases ----------
 let shelf = null, callouts = null;
+const cursor = createCursor();
 const reveal = () => { const r = $('.hero__canvas').getBoundingClientRect(); const A = shelf?.anchors(shelf.index); return A ? { x: A.rect.cx + r.left, y: A.rect.cy + r.top } : null; };
 
 function setSpec(i, animate = true) {
@@ -112,7 +114,7 @@ async function bootShelf() {
       onFocus: (i) => { callouts?.hide(); setSpec(i); },
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
-      onHover: (i) => callouts?.hover(i),
+      onHover: (i) => { callouts?.hover(i); cursor.setCase(i >= 0); },
     });
     callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS, avoidEl: $('.hero__foot') });
     window.__shelf = shelf;
@@ -195,7 +197,7 @@ function setWork(i) {
     scr.appendChild(img);
     gsap.fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, onComplete: () => old.forEach((o) => o.parentNode && o.parentNode.removeChild(o)) });
   });
-  $('.work__label').innerHTML = `<span>${esc(c.name)}</span><small>Nº ${pad(i + 1)} · ${esc(c.place)}</small>`;
+  $('.work__label').innerHTML = `<span>${esc(c.name)}</span><small><span>Nº ${pad(i + 1)}</span><span>${esc(c.place)}</span></small>`;
   $$('.work__list button').forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
 }
 setWork(0);
