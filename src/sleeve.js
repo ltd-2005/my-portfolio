@@ -62,7 +62,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
         <button type="button" class="pj__nx" data-next aria-label="Next on the shelf: ${esc(nx.name)}">
           <span class="pj__nk">Next on the shelf</span>
           <span class="pj__nn">${esc(nx.name)} <span aria-hidden="true">→</span></span>
-          <span class="pj__nm">Nº ${pad(((i + 1) % items.length) + 1)} · ${esc(nx.kind)}</span>
+          <span class="pj__nm"><span>Nº ${pad(((i + 1) % items.length) + 1)}</span><span>${esc(nx.kind)}</span></span>
           <span class="pj__case" aria-hidden="true"><span class="pj__spine"></span><span class="pj__cover"><img src="${esc(nx.shots[0].replace('.webp', '-sm.webp'))}" alt="" decoding="async"></span><i class="pj__lid"></i></span>
         </button>
       </section>
