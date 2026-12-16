@@ -1,0 +1,156 @@
+// The project page that opens when a case flies away: title, a ruled spec sheet, the link,
+// and annotated screenshots. It grows out of the spot where the case was, like a disc.
+import gsap from 'gsap';
+import { TIERS } from './data.js';
+import { scrambleTo, scribblePath } from './callouts.js';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const FIG = ['First screen', 'Further down', 'A closer look'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function createSleeve({ root, items, onClose, onChange }) {
+  const page = root.querySelector('.sleeve__page');
+  const body = root.querySelector('.sleeve__body');
+  const num = root.querySelector('[data-num]');
+  const dial = root.querySelector('.sleeve__dial');
+  let cur = 0, open = false, busy = false, origin = { x: innerWidth / 2, y: innerHeight / 2 }, io = null;
+
+  dial.innerHTML = items.map((c, i) => `<button type="button" data-go="${i}" aria-label="${pad(i + 1)}: ${esc(c.name)}">${pad(i + 1)}</button>`).join('');
+
+  function shotsHTML(c) {
+    const spans = ['full', 'half', 'half'];
+    return c.shots.map((src, k) => `<figure class="shot shot--${spans[k % spans.length]}" data-fig>
+      <div class="shot__frame">
+        <img src="${esc(src)}" srcset="${esc(src.replace('.webp', '-sm.webp'))} 720w, ${esc(src)} 1372w"
+          sizes="${k ? '(max-width: 640px) 100vw, 50vw' : '100vw'}" width="1372" height="858"
+          alt="${esc(c.name)}, screenshot ${k + 1}" decoding="async" ${k ? 'loading="lazy"' : ''}>
+        <i class="x x--tl"></i><i class="x x--tr"></i><i class="x x--bl"></i><i class="x x--br"></i>
+      </div>
+      <figcaption class="fig"><svg class="fig__svg" aria-hidden="true"><path pathLength="1" d=""/><circle r="3.5"/></svg>
+        <span class="fig__n">Fig. ${pad(k + 1)}</span><span class="fig__t">${esc(FIG[k] || 'Detail')}</span></figcaption>
+    </figure>`).join('');
+  }
+
+  function render(i) {
+    const c = items[i], nx = items[(i + 1) % items.length];
+    num.textContent = `Nº ${pad(i + 1)} / ${pad(items.length)}`;
+    dial.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
+    const host = (c.url || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+    const visit = c.url
+      ? `<a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener"><span class="btn__roll"><span class="btn__in" data-t="Visit site ↗">Visit site ↗</span></span></a>`
+      : `<span class="btn btn--off" aria-disabled="true"><span class="btn__roll"><span class="btn__in" data-t="Link coming">Link coming</span></span></span>`;
+    body.innerHTML = `<article class="pj" style="--tone:${esc(c.tone)}">
+      <p class="pj__kicker"><span>Nº ${pad(i + 1)}</span><span>${esc(TIERS[c.tier])}</span></p>
+      <div class="pj__head">
+        <h2 class="pj__title" aria-label="${esc(c.name)}" style="--fit:${Math.max(...c.name.split(' ').map((w) => w.length))}">${c.name.split(' ').map((w) => `<span class="w" aria-hidden="true">${[...w].map((ch) => `<span class="m"><span class="c">${esc(ch)}</span></span>`).join('')}</span>`).join(' ')}</h2>
+        <svg class="pj__scribble" aria-hidden="true" viewBox="0 0 400 40" preserveAspectRatio="none"><path pathLength="1" d="M4 26 C 70 14, 140 32, 210 20 S 330 12, 396 22"/></svg>
+      </div>
+      <dl class="pj__spec">
+        <div><dt>Client</dt><dd data-v="${esc(c.kind)}"></dd></div>
+        <div><dt>Place</dt><dd data-v="${esc(c.place)}"></dd></div>
+        <div><dt>Shelf</dt><dd data-v="${esc(TIERS[c.tier])}"></dd></div>
+        <div><dt>Role</dt><dd data-v="Design and development"></dd></div>
+        <div><dt>Address</dt><dd>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" data-v="${esc(host)}"></a>` : '<span data-v="Coming"></span>'}</dd></div>
+      </dl>
+      <div class="pj__about">
+        <p class="pj__blurb">${esc(c.blurb)}</p>
+        <div class="pj__cta">${visit}</div>
+      </div>
+      <div class="pj__shots">${shotsHTML(c)}</div>
+      <button type="button" class="pj__next" data-next><span class="pj__nk">Next on the shelf</span><span class="pj__nn"><i style="background:${esc(nx.tone)}"></i>${esc(nx.name)} →</span></button>
+    </article>`;
+    body.scrollTop = 0;
+    animateIn();
+  }
+
+  function animateIn() {
+    const art = body.querySelector('.pj');
+    if (reduce) { art.querySelectorAll('[data-v]').forEach((el) => { el.textContent = el.dataset.v; }); return; }
+    gsap.fromTo(art.querySelectorAll('.pj__title .c'), { yPercent: 118 }, { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: 0.025, delay: 0.05 });
+    gsap.fromTo(art.querySelector('.pj__scribble path'), { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', delay: 0.45 });
+    gsap.fromTo(art.querySelectorAll('.pj__kicker span'), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'expo.out', stagger: 0.06 });
+    const rows = art.querySelectorAll('.pj__spec > div');
+    gsap.fromTo(rows, { '--rule': 0 }, { '--rule': 1, duration: 0.9, ease: 'expo.out', stagger: 0.07, delay: 0.2 });
+    rows.forEach((r, k) => { const v = r.querySelector('[data-v]'); setTimeout(() => scrambleTo(v, v.dataset.v), 320 + k * 70); });
+    gsap.fromTo(art.querySelectorAll('.pj__about > *'), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, delay: 0.35 });
+    // screenshots unmask and get annotated as they scroll into view
+    io?.disconnect();
+    io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); revealFig(e.target); } }), { root: body, threshold: 0.25 });
+    art.querySelectorAll('[data-fig]').forEach((f) => { gsap.set(f.querySelector('.shot__frame'), { clipPath: 'inset(18% 18% 18% 18%)' }); gsap.set(f.querySelectorAll('.x, .fig > span'), { autoAlpha: 0 }); io.observe(f); });
+  }
+
+  function revealFig(f) {
+    const frame = f.querySelector('.shot__frame');
+    gsap.to(frame, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.out' });
+    gsap.fromTo(frame.querySelector('img'), { scale: 1.18 }, { scale: 1, duration: 1.6, ease: 'expo.out' });
+    gsap.to(f.querySelectorAll('.x'), { autoAlpha: 1, duration: 0.3, stagger: 0.05, delay: 0.5 });
+    // leader line from a point on the screenshot out to the caption
+    const svg = f.querySelector('.fig__svg'), path = svg.querySelector('path'), dot = svg.querySelector('circle');
+    const fr = f.getBoundingClientRect(), cap = f.querySelector('.fig').getBoundingClientRect();
+    const ax = fr.width * 0.14, ay = fr.height * 0.18;
+    const ox = cap.left - fr.left, oy = cap.top - fr.top;
+    svg.setAttribute('viewBox', `0 0 ${fr.width} ${fr.height}`);
+    svg.style.cssText = `left:${-ox}px; top:${-oy}px; width:${fr.width}px; height:${fr.height}px;`;
+    const capY = oy + cap.height - 2;
+    path.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} L${(ox + 0).toFixed(1)} ${capY.toFixed(1)} L${(ox + cap.width).toFixed(1)} ${capY.toFixed(1)}`);
+    dot.setAttribute('cx', ax.toFixed(1)); dot.setAttribute('cy', ay.toFixed(1));
+    gsap.fromTo(dot, { scale: 0, transformOrigin: 'center', transformBox: 'fill-box' }, { scale: 1, duration: 0.4, ease: 'back.out(3)', delay: 0.6 });
+    gsap.fromTo(path, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.8, ease: 'power3.inOut', delay: 0.65 });
+    const [n, t] = f.querySelectorAll('.fig > span');
+    gsap.to([n, t], { autoAlpha: 1, duration: 0.2, delay: 1.1 });
+    gsap.delayedCall(1.1, () => { scrambleTo(n, n.textContent); scrambleTo(t, t.textContent, 60); });
+  }
+
+  function go(i) {
+    if (busy) return;
+    i = (i + items.length) % items.length;
+    if (i === cur && open) return;
+    busy = true; cur = i;
+    gsap.timeline({ onComplete: () => { busy = false; } })
+      .to(body, { autoAlpha: 0, y: -30, duration: 0.3, ease: 'power2.in' })
+      .add(() => { render(i); onChange?.(i); history.replaceState(null, '', `#cd-${i + 1}`); })
+      .fromTo(body, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'expo.out' });
+  }
+
+  function show(i, at) {
+    open = true; busy = true; cur = i;
+    if (at) origin = at;
+    root.hidden = false; render(i);
+    document.documentElement.classList.add('is-sleeve');
+    const o = `${origin.x.toFixed(0)}px ${origin.y.toFixed(0)}px`;
+    gsap.timeline({ onComplete: () => { busy = false; page.style.clipPath = 'none'; body.focus({ preventScroll: true }); } })
+      .fromTo(page, { clipPath: `circle(0% at ${o})` }, { clipPath: `circle(150% at ${o})`, duration: reduce ? 0.01 : 1.0, ease: 'expo.inOut' });
+    history.replaceState(null, '', `#cd-${i + 1}`);
+  }
+
+  function hide(at) {
+    if (!open || busy) return;
+    busy = true; if (at) origin = at;
+    const o = `${origin.x.toFixed(0)}px ${origin.y.toFixed(0)}px`;
+    io?.disconnect();
+    onClose?.(cur);
+    gsap.timeline({ onComplete: () => {
+        root.hidden = true; open = false; busy = false; body.innerHTML = '';
+        document.documentElement.classList.remove('is-sleeve');
+        history.replaceState(null, '', location.pathname + location.search);
+      } })
+      .fromTo(page, { clipPath: `circle(150% at ${o})` }, { clipPath: `circle(0% at ${o})`, duration: reduce ? 0.01 : 0.8, ease: 'expo.inOut' });
+  }
+
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.go) go(+b.dataset.go);
+    else if ('next' in b.dataset) go(cur + 1);
+    else if ('prev' in b.dataset) go(cur - 1);
+    else if ('close' in b.dataset) hide();
+  });
+  addEventListener('keydown', (e) => {
+    if (!open) return;
+    if (e.key === 'Escape') { e.preventDefault(); hide(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+  });
+
+  return { show, hide, get open() { return open; }, get current() { return cur; } };
+}

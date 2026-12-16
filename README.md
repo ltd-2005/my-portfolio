@@ -2,21 +2,21 @@
 
 # Đạt, works
 
-This is my design portfolio. It opens on an old 3D television that drifts up out of the dark. Click it, tap it, or press any key, and the camera pushes through the glass into the screen. Every website I've built lives in there as its own channel, with screenshots and a button that opens the real site in a new tab.
+This is my design portfolio. It opens on a shelf of CD jewel cases rising out of the dark, one for every website I've built. The case in front opens its lid and slides its disc out, and hand-drawn notes point at the details: the catalogue number, the live-site sticker, the disc, the spine. Click the case and it spins off into the dark, and the project's page opens where it stood, with screenshots and a button to the real site.
 
-Twelve sites are on air, sorted into three shelves. Hillside Garage, Valcourt and Blumeberg are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht and Rincon 74 come next, then Halvard Studio, Hollowmere, Lampblack and Seien House. If you'd rather skip the TV, the same list sits further down the page.
+Twelve sites sit on the shelf, in three groups. Hillside Garage, Valcourt and Blumeberg are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht and Rincón 74 come next, then Halvard Studio, Hollowmere, Lampblack and Seien. The same list is further down the page if you'd rather skip the shelf.
 
-## Watching it
+## Browsing
 
-Once you're inside the screen, the arrow keys flip channels and the number keys 1 to 9 jump straight to one. Esc turns the set off and brings you back out. Each channel also has its own link (`#ch-3`, for example), so you can send someone straight to a single project.
+Use the arrow keys, drag sideways or click a case to move along the shelf, and press Enter or click the front case to open it. On a project page the arrow keys move to the next or previous site and Esc puts the case back. Each project has its own link (`#cd-3`, for example), so you can send someone straight to one.
 
-The 3D scene picks a quality level for your device by itself. You can override it with `?quality=0` (lightest) up to `?quality=3` (full shadows and resolution).
+The 3D scene picks a quality level for your device. You can override it with `?quality=0` (lightest) up to `?quality=3` (sharpest shadows and full resolution).
 
 ## How it's built
 
 Vite, three.js, GSAP with ScrollTrigger, and Lenis for the scroll, all running off one animation clock. The type is Geist and Geist Mono. There's no framework and no backend; it's plain ES modules that build to a static folder.
 
-The TV model started at 5 MB. A script squeezes it to 130 KB for phones and 426 KB for laptops, and the page preloads the right one before any JavaScript runs. The lighting is a warm spotlight with real shadows, a cool rim light from behind, a cone of god rays and some slow dust. The picture on the screen is drawn on a canvas every frame, with scanlines, a rolling bar and static between channels.
+Nothing on the shelf is a downloaded model. Each case is built in code from its real parts: a black tray, a disc on a hub, a clear lid on a hinge with tabs holding the booklet, and a spine card. The booklet cover, disc label and spine are drawn on canvases from each site's own screenshots when the page loads. The lid is two layers, a faint tint and a reflection pass, so it reads as plastic without washing out the print. A warm spotlight with real shadows, a cool rim light and a cone of dusty light do the rest.
 
 ## Running it locally
 
@@ -29,10 +29,6 @@ npm run dev
 
 ## Finding your way around
 
-All the copy and the channel list are in `src/data.js`. To add a site, give it an entry there with its tier, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg` (the first one is the big one). Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
+All the copy and the site list are in `src/data.js`. To add a site, give it an entry there with its group, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg`. The first becomes the booklet cover and the second the disc label. Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
 
-The 3D scene is in `src/tv.js`, the channel pages inside the TV are in `src/channels.js`, and `src/main.js` handles everything else: scrolling, reveals, the marquee and the work list. If you replace the model in `models-src/`, run `npm run models` to rebuild the compressed copies.
-
-## Credits
-
-The TV is "Old TV" by pibanezl, from Sketchfab, used under CC BY 4.0.
+The shelf and the cases are in `src/cds.js`, the notes that point at the front case are in `src/callouts.js`, and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.

@@ -3,7 +3,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { PROFILE, CHANNELS, TIERS, STATEMENT, MARQUEE, PRINCIPLES, CREDITS } from './data.js';
-import { createCRT } from './channels.js';
+import { createSleeve } from './sleeve.js';
+import { createCallouts, scrambleTo } from './callouts.js';
 
 gsap.registerPlugin(ScrollTrigger);
 gsap.config({ force3D: 'auto' });
@@ -31,11 +32,11 @@ $('[data-credit]').textContent = CREDITS;
 $('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k">${esc(p.k)}</span></li>`).join('');
 $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(TIERS[t])}</li>` + CHANNELS.map((c, i) => c.tier !== t ? '' :
-  `<li><button type="button" data-watch="${i}"><span>CH ${pad(i + 1)}</span><span>${esc(c.name)}</span><span>${esc(c.kind)}</span></button></li>`).join('')).join('');
+  `<li><button type="button" data-watch="${i}"><span>Nº ${pad(i + 1)}</span><span>${esc(c.name)}</span><span>${esc(c.kind)}</span></button></li>`).join('')).join('');
 const mItems = MARQUEE.map((w) => `<span class="marquee__item">${esc(w)}<span class="marquee__star">✳</span></span>`).join('');
 $('.marquee__track').innerHTML = mItems + mItems;
 
-if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'or tap the TV';
+if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse · tap a case to open';
 
 // ---------- clock ----------
 function tick() {
@@ -44,7 +45,7 @@ function tick() {
 }
 tick(); setInterval(tick, 20000);
 
-// ---------- welcome: black cover until fonts and the TV are ready ----------
+// ---------- welcome: black cover until fonts and the shelf are ready ----------
 const welcome = $('#welcome');
 const fontsReady = document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 700)));
 fontsReady.then(() => welcome.classList.add('show-mark'));
@@ -52,59 +53,91 @@ let heroReady;
 const heroReadyP = new Promise((r) => { heroReady = r; });
 const cap = new Promise((r) => setTimeout(r, 4500));
 
-// ---------- TV ----------
-let tv = null;
-const crt = createCRT({
-  root: $('#crt'), channels: CHANNELS,
-  onClose: () => { tv?.resume(); tv?.diveOut(); lenis.start(); },
+// ---------- the shelf of cases ----------
+let shelf = null, callouts = null;
+const reveal = () => { const r = $('.hero__canvas').getBoundingClientRect(); const A = shelf?.anchors(shelf.index); return A ? { x: A.rect.cx + r.left, y: A.rect.cy + r.top } : null; };
+
+function setSpec(i, animate = true) {
+  const c = CHANNELS[i];
+  const vals = { num: `${pad(i + 1)} / ${pad(CHANNELS.length)}`, name: c.name, kind: c.kind, place: c.place };
+  $$('[data-spec]').forEach((el, k) => {
+    const v = vals[el.dataset.spec];
+    if (animate && !reduce) setTimeout(() => scrambleTo(el, v), k * 50); else el.textContent = v;
+  });
+}
+
+const sleeve = createSleeve({
+  root: $('#sleeve'), items: CHANNELS,
+  onChange: (i) => { shelf?.focus(i, { instant: true }); setSpec(i, false); },
+  onClose: (i) => {
+    shelf?.resume();
+    if (shelf && !reduce) shelf.flyBack(i); else shelf?.focus(i, { instant: true });
+    setSpec(i, false);
+    lenis.start();
+  },
 });
 
-async function bootTV() {
+async function bootShelf() {
   try {
-    const { createTV, pickTier } = await import('./tv.js');
-    tv = await createTV({ canvas: $('.hero__canvas'), channels: CHANNELS, tier: pickTier(), onReady: heroReady });
-    window.__tv = tv;
+    const { createShelf, pickTier } = await import('./cds.js');
+    shelf = await createShelf({
+      canvas: $('.hero__canvas'), items: CHANNELS, tier: pickTier(), onReady: heroReady,
+      onFocus: (i) => { callouts?.hide(); setSpec(i); },
+      onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
+      onPick: (i) => openCase(i),
+    });
+    callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS });
+    window.__shelf = shelf;
   } catch (e) {
-    console.warn('TV unavailable, showing the page without 3D', e);
+    console.warn('3D unavailable, showing the page without it', e);
     heroReady();
   }
 }
-bootTV();
+setSpec(0, false);
+bootShelf();
 
 Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
   setTimeout(() => {
     welcome.classList.add('out');
     lenis.start();
-    tv?.intro();
+    shelf?.intro();
     heroIntro();
-    const m = location.hash.match(/^#ch-(\d+)$/);
-    if (m) setTimeout(() => openChannel(Math.min(CHANNELS.length, +m[1]) - 1), 900);
+    const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
+    if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);
   }, 350);
 });
 
 let opening = false;
-function openChannel(i = 0) {
-  if (opening || crt.open) return;
+function openCase(i = shelf ? shelf.index : 0) {
+  if (opening || sleeve.open) return;
   opening = true;
   const go = () => {
     lenis.stop();
-    tv?.setChannel(i);
-    if (tv && !reduce) tv.diveIn(() => { tv.pause(); crt.powerOn(i); opening = false; });
-    else { crt.powerOn(i); opening = false; }
+    const fly = () => {
+      callouts?.hide(true);
+      if (shelf && !reduce) {
+        const at = reveal();
+        shelf.flyAway(i);
+        setTimeout(() => { sleeve.show(i, at); opening = false; setTimeout(() => shelf.pause(), 1100); }, 820);
+      } else { sleeve.show(i, reveal()); opening = false; }
+    };
+    if (shelf && shelf.index !== i) { shelf.focus(i); setTimeout(fly, 900); } else fly();
   };
   if (lenis.scroll > 4) lenis.scrollTo(0, { duration: 1.1, onComplete: () => setTimeout(go, 60) });
   else go();
 }
 
-$('[data-power-on]').addEventListener('click', () => openChannel(0));
-$('.hero__canvas').addEventListener('click', () => openChannel(0));
+$('[data-shelf-open]').addEventListener('click', () => openCase());
+$('[data-shelf-prev]').addEventListener('click', () => shelf?.prev());
+$('[data-shelf-next]').addEventListener('click', () => shelf?.next());
 addEventListener('keydown', (e) => {
-  if (crt.open || opening || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'PageDown', 'PageUp', 'Home', 'End', 'ArrowDown', 'ArrowUp', ' '].includes(e.key)) return;
-  if (e.target.closest?.('a,button,input,textarea')) { if (e.key === 'Enter') return; }
-  if (lenis.scroll > innerHeight * 0.6) return; // "any key" only while the TV is on screen
-  e.preventDefault();
-  openChannel(/^[1-9]$/.test(e.key) && +e.key <= CHANNELS.length ? +e.key - 1 : 0);
+  if (sleeve.open || opening || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (lenis.scroll > innerHeight * 0.6) return; // only while the shelf is on screen
+  if (e.target.closest?.('a,button,input,textarea') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); shelf?.next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); shelf?.prev(); }
+  else if (e.key === 'Enter') { e.preventDefault(); openCase(); }
+  else if (/^[1-9]$/.test(e.key) && +e.key <= CHANNELS.length) shelf?.focus(+e.key - 1);
 });
 
 // ---------- work list drives the preview ----------
@@ -120,16 +153,16 @@ function setWork(i) {
     scr.appendChild(img);
     gsap.fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, onComplete: () => old.forEach((o) => o.parentNode && o.parentNode.removeChild(o)) });
   });
-  $('.work__label').innerHTML = `<span>${esc(c.name)}</span><small>CH ${pad(i + 1)} · ${esc(c.place)}</small>`;
+  $('.work__label').innerHTML = `<span>${esc(c.name)}</span><small>Nº ${pad(i + 1)} · ${esc(c.place)}</small>`;
   $$('.work__list button').forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
 }
 setWork(0);
 $$('.work__list button').forEach((b) => {
   b.addEventListener('mouseenter', () => setWork(+b.dataset.watch));
   b.addEventListener('focus', () => setWork(+b.dataset.watch));
-  b.addEventListener('click', () => openChannel(+b.dataset.watch));
+  b.addEventListener('click', () => openCase(+b.dataset.watch));
 });
-$('.work__preview').addEventListener('click', () => openChannel(workIdx));
+$('.work__preview').addEventListener('click', () => openCase(workIdx));
 
 // ---------- text helpers ----------
 function splitChars(el, cls = 'c') {
@@ -155,8 +188,8 @@ function maskChars(el) {
 // scramble mono labels like a signal tuning in
 const GLYPHS = '!<>-_\\/[]{}—=+*^?#01';
 function scramble(el) {
-  const final = el.dataset.final ?? (el.dataset.final = el.innerHTML);
-  if (final.includes('<')) return; // keep markup-bearing labels as they are
+  if (el.children.length) return; // keep markup-bearing labels as they are
+  const final = el.dataset.final ?? (el.dataset.final = el.textContent);
   const len = final.length; let f = 0;
   const id = setInterval(() => {
     f++;
@@ -172,7 +205,7 @@ function heroIntro() {
   gsap.fromTo(back, { yPercent: 110 }, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.06, delay: 0.25, onComplete: () => back.forEach((c) => c.parentNode.classList.add('done')) });
   gsap.fromTo(front, { yPercent: -110 }, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: 0.06, delay: 0.55, onComplete: () => front.forEach((c) => c.parentNode.classList.add('done')) });
   gsap.from('.hero__foot > *', { autoAlpha: 0, y: 16, duration: 0.9, ease: 'expo.out', stagger: 0.08, delay: 0.9 });
-  $$('.nav [data-scramble], .hero__role').forEach((el, i) => setTimeout(() => scramble(el), 600 + i * 90));
+  $$('.nav [data-scramble]').forEach((el, i) => setTimeout(() => scramble(el), 600 + i * 90));
 }
 
 // ---------- reveals ----------
@@ -211,4 +244,4 @@ if (!reduce) {
 }
 
 // debug seek for screenshots: ?debug
-if (params.has('debug')) window.__debug = { openChannel, crt, lenis };
+if (params.has('debug')) window.__debug = { openCase, sleeve, lenis, get shelf() { return shelf; } };

@@ -4,27 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Đạt — Selected works</title>
-<meta name="description" content="Đạt's portfolio: a floating TV where every website is a channel.">
+<meta name="description" content="Đạt's portfolio: a shelf of CD cases, one for every website.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>html{background:#0b0a09}#welcome{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center}</style>
-<script>
-  // pick and preload the TV model for this device before any module runs
-  (function () {
-    var q = new URLSearchParams(location.search).get('quality');
-    var touch = matchMedia('(pointer: coarse)').matches;
-    var weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-    var lvl = q !== null ? +q : (touch || weak ? 1 : 2);
-    var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous';
-    l.href = lvl <= 1 ? 'models/tv-lite.glb' : 'models/tv-mid.glb'; document.head.appendChild(l);
-  })();
-</script>
 </head>
 <body>
 <div id="welcome" aria-hidden="true"><span class="welcome__mark">ĐẠT × WORKS</span></div>
 
 <header class="nav">
-  <a class="nav__mark" href="#top" data-scramble>ĐẠT × WORKS</a>
+  <div class="nav__id"><a class="nav__mark" href="#top" data-scramble>ĐẠT × WORKS</a><span class="nav__role" data-scramble>Web designer &amp; developer</span></div>
   <nav class="nav__links">
     <span class="nav__clock" data-clock>HÀ NỘI --:--</span>
     <a href="#work" data-scramble>Work</a>
@@ -36,12 +25,22 @@
 <main id="top">
   <section class="hero" aria-label="Intro">
     <h1 class="hero__title"><span class="hero__back" data-hero-back>ĐẠT</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h1>
-    <canvas class="hero__canvas" aria-label="A vintage television floating in a beam of warm light"></canvas>
+    <canvas class="hero__canvas" aria-label="A shelf of CD cases, one for each website. Use the arrow keys to browse and Enter to open."></canvas>
     <div class="hero__vignette"></div>
+    <div class="callouts" aria-hidden="true"></div>
     <div class="hero__foot">
-      <p class="hero__role" data-scramble>Web designer &amp; developer<br>Hà Nội</p>
-      <button class="btn" type="button" data-power-on><span class="btn__roll"><span class="btn__in" data-t="Turn on ▸">Turn on ▸</span></span></button>
-      <p class="hero__hint">or press any key</p>
+      <dl class="spec" aria-live="polite">
+        <div><dt>Nº</dt><dd data-spec="num">01 / 12</dd></div>
+        <div><dt>Title</dt><dd data-spec="name"></dd></div>
+        <div><dt>Client</dt><dd data-spec="kind"></dd></div>
+        <div><dt>Place</dt><dd data-spec="place"></dd></div>
+      </dl>
+      <div class="hero__ctrl">
+        <button type="button" class="pill" data-shelf-prev aria-label="Previous case">◂</button>
+        <button class="btn" type="button" data-shelf-open><span class="btn__roll"><span class="btn__in" data-t="Open case ▸">Open case ▸</span></span></button>
+        <button type="button" class="pill" data-shelf-next aria-label="Next case">▸</button>
+      </div>
+      <p class="hero__hint">← → to browse · Enter to open</p>
     </div>
   </section>
 
@@ -52,9 +51,9 @@
   <div class="marquee" aria-hidden="true"><div class="marquee__track"></div></div>
 
   <section class="work grid" id="work">
-    <h2 class="h2 work__title" data-chars>Selected channels</h2>
+    <h2 class="h2 work__title" data-chars>The shelf</h2>
     <ol class="work__list"></ol>
-    <button class="work__preview" type="button" aria-label="Watch this channel">
+    <button class="work__preview" type="button" aria-label="Open this case">
       <span class="work__screen"></span>
       <span class="work__label"></span>
     </button>
@@ -83,21 +82,19 @@
   <div class="foot__mark" aria-hidden="true">ĐẠT</div>
 </footer>
 
-<div class="crt" id="crt" hidden role="dialog" aria-modal="true" aria-label="Channels">
-  <div class="crt__glass">
-    <div class="crt__bar crt__bar--top">
-      <span data-crt-num>CH 01</span>
-      <span class="crt__clock" data-clock></span>
-      <button type="button" class="crt__power" data-power>Power off · Esc</button>
+<div class="sleeve" id="sleeve" hidden role="dialog" aria-modal="true" aria-label="Project">
+  <div class="sleeve__page">
+    <div class="sleeve__bar sleeve__bar--top">
+      <span data-num>Nº 01</span>
+      <span class="sleeve__clock" data-clock></span>
+      <button type="button" data-close>Back to the shelf · Esc</button>
     </div>
-    <div class="crt__body" tabindex="-1" data-lenis-prevent></div>
-    <div class="crt__bar crt__bar--bottom">
+    <div class="sleeve__body" tabindex="-1" data-lenis-prevent></div>
+    <div class="sleeve__bar sleeve__bar--bottom">
       <button type="button" data-prev>◂ Prev</button>
-      <div class="crt__dial"></div>
+      <div class="sleeve__dial"></div>
       <button type="button" data-next>Next ▸</button>
     </div>
-    <canvas class="crt__static" aria-hidden="true"></canvas>
-    <div class="crt__lines" aria-hidden="true"></div>
   </div>
 </div>
 
