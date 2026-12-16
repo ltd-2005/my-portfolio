@@ -65,7 +65,7 @@ export function buildRoom({ parent, floorY, W, H, T, level }) {
   const room = new THREE.Group(); parent.add(room);
   const wallG = new THREE.Group(); room.add(wallG);
   // ---- wall with a window opening (in the table's own frame, so it stays square to it) ----
-  const WALL_Z = -3.4, WX0 = 0.75, WX1 = 4.35, WY0 = floorY + 1.45, WY1 = floorY + 3.7;
+  const WALL_Z = -7.8, WX0 = 0.75, WX1 = 4.35, WY0 = floorY + 1.45, WY1 = floorY + 3.7;
   const shape = new THREE.Shape(); shape.moveTo(-12, floorY - 0.2); shape.lineTo(12, floorY - 0.2); shape.lineTo(12, floorY + 9); shape.lineTo(-12, floorY + 9); shape.closePath();
   const hole = new THREE.Path(); hole.moveTo(WX0, WY0); hole.lineTo(WX0, WY1); hole.lineTo(WX1, WY1); hole.lineTo(WX1, WY0); hole.closePath(); shape.holes.push(hole);
   const plaster = plasterTexture(level); plaster.repeat.set(0.28, 0.28);
@@ -89,7 +89,7 @@ export function buildRoom({ parent, floorY, W, H, T, level }) {
   sky.position.set(cx + 0.6, cy + 0.4, WALL_Z - 6); wallG.add(sky);
 
   // ---- loose stacks of CD cases lying on the table, behind the shelf line ----
-  const STACKS = [[-3.6, -1.7, 6, 0.3], [-1.4, -2.5, 4, -0.5], [1.55, -1.9, 5, 0.9], [3.3, -2.7, 3, 0.2], [5.4, -1.6, 7, -0.25], [-5.9, -2.2, 4, 1.2], [0.2, -3.0, 2, -1.0], [-1.5, -0.95, 4, 0.35], [1.95, -0.85, 3, -0.4]];
+  const STACKS = [[-4.6, -6.3, 6, 0.3], [-2.5, -6.9, 4, -0.5], [-0.6, -6.3, 5, 0.9], [1.4, -7.0, 3, 0.2], [3.2, -6.4, 7, -0.25], [5.2, -6.9, 4, 1.2], [-6.4, -7.0, 5, -0.6]];
   const count = STACKS.reduce((a, s) => a + s[2], 0);
   const geo = new THREE.BoxGeometry(W, T, H);
   const mat = new THREE.MeshStandardMaterial({ map: coverTexture(), roughness: 0.3, envMapIntensity: 0.7 });
@@ -105,7 +105,7 @@ export function buildRoom({ parent, floorY, W, H, T, level }) {
       inst.setColorAt(k, col.set(TINTS[(rnd() * TINTS.length) | 0]).multiplyScalar(0.75)); k++;
     }
   });
-  inst.instanceMatrix.needsUpdate = true; inst.instanceColor.needsUpdate = true;
+  inst.name = 'stacks'; inst.instanceMatrix.needsUpdate = true; inst.instanceColor.needsUpdate = true;
   room.add(inst);
   return { room, wall: wallG, textures: [plaster, sky.material.map, mat.map] };
 }
