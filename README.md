@@ -32,3 +32,14 @@ npm run dev
 All the copy and the site list are in `src/data.js`. To add a site, give it an entry there with its group, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg`. The first becomes the booklet cover and the second the disc label. Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
 
 The shelf and the cases are in `src/cds.js`, the notes that point at the front case are in `src/callouts.js`, and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.
+
+## 3D models
+
+The room behind the shelf uses four models from Sketchfab, all under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+
+- [Wall - Photogrammetry](https://sketchfab.com/3d-models/wall-photogrammetry-16e57016b4c34c82930ec8a5b658b772) by nuFF3
+- [Window](https://sketchfab.com/3d-models/window-c6527c429ad04bc08698da1fd246d46c) by adventurer
+- [Wooden Table](https://sketchfab.com/3d-models/wooden-table-0dc1c7d6cbab4d74bef7c4f82abf2caf) by FlukierJupiter
+- [PS1 Case - Deathtrap Dungeon (1998)](https://sketchfab.com/3d-models/ps1-case-deathtrap-dungeon-1998-81b96419863f4ac29a1713b27c600813) by Macky, used for the cases stacked on the table. Only its shape is used; the prints on it are the site's own.
+
+The originals live in `assets-src/models/`. `node scripts/prep-models.mjs` slims them down and writes the versions the page loads to `public/models/`: textures become WebP, the wall scan goes from 119,000 triangles to about 12,000, and only the parts the room shows are kept.
