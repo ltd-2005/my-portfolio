@@ -47,11 +47,17 @@ export function createMarquee(el, items, { speed = 0.045, dir = -1, velocity = (
   el.innerHTML = `<div class="mq__track">${one}<span class="mq__sep" aria-hidden="true">✳</span>${one}<span class="mq__sep" aria-hidden="true">✳</span></div>`;
   const track = el.firstElementChild;
   const kids = [...track.children];
-  let x = 0, boost = 0, alive = true;
+  let x = 0, boost = 0, alive = true, seen = false, half = 0;
+  // measure once (and again on resize or when a pill's photo arrives), never inside the frame
+  const measure = () => { half = track.scrollWidth / 2; };
+  measure(); addEventListener('resize', measure);
+  track.querySelectorAll('img').forEach((im) => im.addEventListener('load', measure, { once: true }));
+  // idle while off screen (or while its panel is closed)
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !half) measure(); }).observe(el);
   const tick = (t, dt) => {
     if (!alive) return;
     if (!el.isConnected) { alive = false; gsap.ticker.remove(tick); return; }
-    const half = track.scrollWidth / 2; if (!half) return;
+    if (!seen || !half) return;
     boost += (Math.min(Math.abs(velocity()), 40) * 0.08 - boost) * 0.08;
     if (!reduce) x += dir * (speed + boost * 0.02) * dt;
     if (-x >= half) x += half; if (x > 0) x -= half;
