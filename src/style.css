@@ -176,8 +176,11 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- the project page (opens where the case was) ---------- */
 .is-sleeve .nav { visibility: hidden; }
-.sleeve { position: fixed; inset: 0; z-index: 50; }
+.sleeve { position: fixed; inset: 0; z-index: 50; overflow: hidden; }
 .sleeve__page { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr auto; background: var(--bg) repeating-linear-gradient(90deg, transparent 0 3px, rgba(237,233,227,.018) 3px 4px); overflow: hidden; }
+.sleeve__wipe { position: absolute; inset: 0; z-index: 3; visibility: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: var(--m) var(--m) 12vh; background: var(--warm) var(--grain); color: #16130f; will-change: transform; pointer-events: none; }
+.sleeve__wn { font: 400 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.sleeve__wt { font-family: var(--display); font-weight: var(--dw); letter-spacing: var(--dls); text-transform: uppercase; font-size: clamp(56px, 11vw, 200px); line-height: 1; padding: .12em 0 .06em; }
 .sleeve__bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px var(--m); color: var(--ink66); font: 400 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .sleeve__bar--top { border-bottom: 1px solid var(--line); }
 .sleeve__bar--bottom { border-top: 1px solid var(--line); }
@@ -212,7 +215,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .shot--half { grid-column: span calc(var(--cols) / 2); }
 @media (max-width: 640px) { .shot--half { grid-column: 1 / -1; } }
 .shot__frame { position: relative; aspect-ratio: 16 / 10; background: var(--bg2); }
-.shot__frame img { width: 100%; height: 112%; margin-top: -6%; object-fit: cover; display: block; border-radius: 3px; }
+.shot__clip { position: absolute; inset: 0; overflow: hidden; border-radius: 3px; }
+.shot__frame img { position: absolute; left: 0; top: -6%; width: 100%; height: 112%; object-fit: cover; display: block; }
 .shot__frame { overflow: visible; }
 .x { position: absolute; width: 13px; height: 13px; pointer-events: none; }
 .x::before, .x::after { content: ''; position: absolute; background: var(--ink); }
