@@ -57,9 +57,11 @@ export const CHANNELS = [
     shots: [1, 2, 3].map((k) => `shots/seien-house-${k}.webp`) },
 ];
 
-export const STATEMENT = 'I design and build websites that feel like film: reference-led, motion-rich, and fast enough to forget they are heavy.';
+export const STATEMENT = 'I design and build websites that feel like _film_: reference-led, motion-rich, and _fast enough to forget they are heavy._';
+export const ABOUT = 'I design and build *motion-rich websites* from a reference, a brief and a lot of measuring. Every site here started as a study of something great and ended as its own thing, _tuned until it scrolls like glass_ on a laptop and a phone.';
 
 export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic type', 'Smooth scroll'];
+export const MARQUEE2 = ['Say hello', 'New work', 'Open for briefs', 'Hà Nội', 'Twelve sites', 'One shelf'];
 
 export const PRINCIPLES = [
   { t: 'Study the reference until the numbers are known.', k: 'Reference' },

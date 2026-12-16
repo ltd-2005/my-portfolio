@@ -3,6 +3,7 @@
 import gsap from 'gsap';
 import { TIERS } from './data.js';
 import { scrambleTo, scribblePath } from './callouts.js';
+import { richText, createMarquee, mouseParallax } from './fx.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -42,7 +43,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
       : `<span class="btn btn--off" aria-disabled="true"><span class="btn__roll"><span class="btn__in" data-t="Link coming">Link coming</span></span></span>`;
     body.innerHTML = `<article class="pj" style="--tone:${esc(c.tone)}">
       <p class="pj__kicker"><span>Nº ${pad(i + 1)}</span><span>${esc(TIERS[c.tier])}</span></p>
-      <div class="pj__head">
+      <div class="pj__head" data-depth="12">
         <h2 class="pj__title" aria-label="${esc(c.name)}" style="--fit:${Math.max(...c.name.split(' ').map((w) => w.length))}">${c.name.split(' ').map((w) => `<span class="w" aria-hidden="true">${[...w].map((ch) => `<span class="m"><span class="c">${esc(ch)}</span></span>`).join('')}</span>`).join(' ')}</h2>
         <svg class="pj__scribble" aria-hidden="true" viewBox="0 0 400 40" preserveAspectRatio="none"><path pathLength="1" d="M4 26 C 70 14, 140 32, 210 20 S 330 12, 396 22"/></svg>
       </div>
@@ -54,10 +55,11 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
         <div><dt>Address</dt><dd>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" data-v="${esc(host)}"></a>` : '<span data-v="Coming"></span>'}</dd></div>
       </dl>
       <div class="pj__about">
-        <p class="pj__blurb">${esc(c.blurb)}</p>
+        <p class="pj__blurb" data-blurb></p>
         <div class="pj__cta">${visit}</div>
       </div>
       <div class="pj__shots">${shotsHTML(c)}</div>
+      <div class="mq pj__mq" aria-hidden="true" data-pjmq></div>
       <section class="pj__next" data-nextwrap>
         <button type="button" class="pj__nx" data-next aria-label="Next on the shelf: ${esc(nx.name)}">
           <span class="pj__nk">Next on the shelf</span>
@@ -67,6 +69,12 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
         </button>
       </section>
     </article>`;
+    // the first sentence of the blurb carries the accent; the rest stays plain
+    const m = c.blurb.match(/^(.+?[.!?])(\s|$)(.*)$/s);
+    richText(body.querySelector('[data-blurb]'), m ? `_${m[1]}_ ${m[3]}` : c.blurb);
+    // a marquee of this site's name, details and screenshots
+    const words = [c.name, c.kind, c.place, TIERS[c.tier]], shots = c.shots.map((s) => ({ src: s.replace('.webp', '-sm.webp') }));
+    createMarquee(body.querySelector('[data-pjmq]'), words.flatMap((w, k) => [{ text: w }, shots[k % shots.length]]), { speed: 0.04 });
     const src = coverOf?.((i + 1) % items.length);
     if (src?.width) {
       const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
@@ -98,6 +106,14 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
     if (nw) io.observe(nw);
     art.querySelectorAll('[data-fig]').forEach((f) => { gsap.set(f.querySelector('.shot__frame'), { clipPath: 'inset(18% 18% 18% 18%)' }); gsap.set(f.querySelectorAll('.x, .fig > span'), { autoAlpha: 0 }); io.observe(f); });
   }
+
+  let pr = 0;
+  body.addEventListener('scroll', () => { if (!pr) pr = requestAnimationFrame(() => {
+    pr = 0; const vh = innerHeight;
+    const imgs = [...body.querySelectorAll('.shot__frame img')], rs = imgs.map((im) => im.parentNode.getBoundingClientRect());
+    imgs.forEach((im, k) => { const p = (rs[k].top + rs[k].height / 2 - vh / 2) / vh; im.style.translate = `0 ${(p * -6).toFixed(2)}%`; });
+  }); }, { passive: true });
+  mouseParallax(root);
 
   function revealFig(f) {
     const frame = f.querySelector('.shot__frame');
