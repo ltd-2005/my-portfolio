@@ -1,8 +1,8 @@
-// All copy lives here. Placeholder values are marked PLACEHOLDER until Đạt sends the real ones.
+// All copy lives here. Placeholder values are marked PLACEHOLDER until the real ones arrive.
 export const PROFILE = {
   name: 'Đạt',                       // PLACEHOLDER: full name
   title: 'Web designer & developer', // PLACEHOLDER
-  heroBack: 'ĐẠT',                   // word behind the shelf (upper left)
+  heroBack: 'MY',                    // word behind the shelf (upper left)
   heroFront: 'WORKS',                // word in front of the shelf (lower right)
   town: 'Hà Nội',                    // PLACEHOLDER
   tz: 'Asia/Ho_Chi_Minh',
@@ -67,4 +67,4 @@ export const PRINCIPLES = [
   { t: 'Smooth is built in on day one, never retrofitted.', k: 'Speed' },
 ];
 
-export const CREDITS = 'Cases modelled and printed in three.js. Set in Geist.';
+export const CREDITS = 'Cases modelled and printed in three.js.';

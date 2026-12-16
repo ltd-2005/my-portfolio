@@ -21,9 +21,9 @@ export function scrambleTo(el, text, delay = 0) {
 }
 
 // a loose, hand-drawn loop around a box: a bit more than one turn, wobbly radius, drifting centre
-export function scribblePath(cx, cy, rx, ry, seed = 1) {
+export function scribblePath(cx, cy, rx, ry, seed = 1, turns0 = 1.12) {
   const rnd = (k) => { const x = Math.sin(seed * 91.7 + k * 12.9898) * 43758.5453; return x - Math.floor(x); };
-  const turns = 1.12 + rnd(1) * 0.12, steps = 64, start = -2.3 + rnd(2) * 0.6;
+  const turns = turns0 + rnd(1) * 0.12, steps = Math.round(56 * turns0), start = -2.3 + rnd(2) * 0.6;
   const pts = [];
   for (let s = 0; s <= steps; s++) {
     const t = s / steps, a = start + t * turns * Math.PI * 2;
@@ -42,7 +42,41 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'callouts__svg'); svg.setAttribute('aria-hidden', 'true');
   root.appendChild(svg);
-  const loop = document.createElementNS(NS, 'path'); loop.setAttribute('class', 'callouts__loop'); loop.setAttribute('pathLength', '1'); svg.appendChild(loop);
+  // two pencil loops around the front case: a thin light one and a thick warm one.
+  // Both "boil" like stop-motion pencil: the line is redrawn from one of three takes about 8 times a second.
+  const mkLoop = (cls) => { const el = document.createElementNS(NS, 'path'); el.setAttribute('class', cls); el.setAttribute('pathLength', '1'); svg.appendChild(el); return el; };
+  const loop = mkLoop('callouts__loop'), loop2 = mkLoop('callouts__loop callouts__loop--b');
+  // a third, quicker pencil loop for whichever case is under the mouse: about two loose turns
+  const hloop = mkLoop('callouts__loop callouts__loop--h');
+  let loopBox = null, boilT = null, boilK = 0, hovI = -1, hovOn = false;
+  function drawHover() {
+    if (hovI < 0) return;
+    const A = shelf.anchors(hovI); if (!A) return;
+    const r = A.rect, k = boilK % 3, j = (n) => Math.sin(hovI * 5.3 + k * 2.1 + n) * 1.8;
+    hloop.setAttribute('d', scribblePath(r.cx + j(1), r.cy + j(2), r.w * 0.6, r.h * 0.57, hovI * 2.3 + 5 + k * 0.37, 1.9));
+  }
+  function drawLoops() {
+    if (!loopBox) return;
+    const { cx, cy, w, h, seed } = loopBox, k = boilK % 3, j = (n) => Math.sin(seed * 7.1 + k * 2.3 + n) * 2.2;
+    loop.setAttribute('d', scribblePath(cx + j(1), cy + j(2), w * 0.64, h * 0.6, seed + k * 0.41));
+    loop2.setAttribute('d', scribblePath(cx + w * 0.015 + j(3), cy - h * 0.01 + j(4), w * 0.7, h * 0.655, seed * 3.7 + 11 + k * 0.53));
+  }
+  function boil(on) {
+    clearInterval(boilT); boilT = null;
+    if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) boilT = setInterval(() => { boilK++; drawLoops(); }, 125);
+  }
+  // hover: the loop scribbles itself around the case, boils while the mouse stays, and is wiped off after
+  let hovBoil = null;
+  function hover(i) {
+    if (i === shown && showing) i = -1; // the front case already has its loops
+    if (i === hovI) return;
+    if (hovOn) { gsap.to(hloop, { strokeDashoffset: -1, duration: 0.45, ease: 'power2.in', overwrite: true }); hovOn = false; }
+    clearInterval(hovBoil);
+    if (i < 0) { gsap.delayedCall(0.46, () => { if (!hovOn) hovI = -1; }); return; }
+    hovI = i; hovOn = true; drawHover();
+    gsap.fromTo(hloop, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out', overwrite: true });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) hovBoil = setInterval(() => { if (!boilT) boilK++; }, 125);
+  }
 
   const SPECS = [
     { key: 'num', side: -1, place: (r) => [r.l - 0.3 * r.w, r.t + r.h * 0.34], text: (c, i, n) => [`Nº ${String(i + 1).padStart(2, '0')} / ${String(n).padStart(2, '0')}`, tiers[c.tier]] },
@@ -92,10 +126,11 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
       c.ring.setAttribute('cx', p.x.toFixed(1)); c.ring.setAttribute('cy', p.y.toFixed(1));
     }
   }
-  shelf.onFrame(() => { if (showing) layout(); });
+  shelf.onFrame(() => { if (showing) layout(); if (hovI >= 0) drawHover(); });
 
   function show(i) {
     token++;
+    if (i === hovI) hover(-1);
     mobile = root.clientWidth < 760;
     shown = i; showing = true;
     const c = items[i];
@@ -109,10 +144,12 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
     const A = shelf.anchors(i);
     if (A) {
       const r = A.rect;
-      loop.setAttribute('d', scribblePath(r.cx + r.w * 0.02, r.cy, r.w * 0.64, r.h * 0.6, i + 1));
+      loopBox = { cx: r.cx + r.w * 0.02, cy: r.cy, w: r.w, h: r.h, seed: i + 1 };
+      drawLoops(); boil(true);
     }
     const tl = gsap.timeline();
-    tl.fromTo(loop, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut' }, 0);
+    tl.fromTo(loop, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 1.1, ease: 'power2.inOut' }, 0)
+      .fromTo(loop2, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.95, ease: 'power2.inOut' }, 0.3);
     active().forEach((k, n) => {
       const at = 0.15 + n * 0.12;
       tl.fromTo(k.dot, { scale: 0, transformOrigin: 'center', transformBox: 'fill-box' }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }, at)
@@ -126,7 +163,8 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   function hide(fast = false) {
     if (!showing) return;
     const d = fast ? 0.18 : 0.35;
-    gsap.to(loop, { strokeDashoffset: -1, duration: d + 0.15, ease: 'power2.in' });
+    gsap.to([loop, loop2], { strokeDashoffset: -1, duration: d + 0.15, ease: 'power2.in', stagger: 0.06 });
+    gsap.delayedCall(d + 0.3, () => { if (!showing) boil(false); });
     calls.forEach((k) => {
       gsap.to(k.path, { strokeDashoffset: 1, duration: d, ease: 'power2.in' });
       gsap.to(k.dot, { scale: 0, duration: d * 0.8 });
@@ -137,6 +175,6 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   }
 
   calls.forEach((k) => gsap.set(k.label, { autoAlpha: 0 }));
-  gsap.set([loop, ...calls.map((k) => k.path)], { strokeDasharray: 1, strokeDashoffset: 1 });
-  return { show, hide, layout };
+  gsap.set([loop, loop2, hloop, ...calls.map((k) => k.path)], { strokeDasharray: 1, strokeDashoffset: 1 });
+  return { show, hide, layout, hover };
 }
