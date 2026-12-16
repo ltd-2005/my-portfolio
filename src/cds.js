@@ -3,6 +3,7 @@
 // from the site's own screenshots. The focused case opens its lid and spins its disc.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildRoom } from './room.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import gsap from 'gsap';
 import { TIERS } from './data.js';
@@ -293,7 +294,7 @@ function makeRay(from, to, radius) {
 }
 
 // ---------- the shelf ----------
-export async function createShelf({ canvas, items, tier, baked, onReady, onFocus, onSettle, onPick, onHover }) {
+export async function createShelf({ canvas, roomCanvas, items, tier, baked, onReady, onFocus, onSettle, onPick, onHover }) {
   const n = items.length;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(tier.dpr);
@@ -336,6 +337,18 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
   // a thin lit bevel along the front edge
   const lip = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_W, 0.012), new THREE.MeshBasicMaterial({ color: 0xffc89a, transparent: true, opacity: 0.18, alphaMap: wood.edgeAlpha }));
   lip.position.set(0, FLOOR_Y - 0.002, TABLE_FRONT + 0.001); table.add(lip);
+  const roomParts = new URLSearchParams(location.search).has('noroom') ? { wall: new THREE.Group() } : buildRoom({ parent: table, floorY: FLOOR_Y, W, H, T, level: tier.level });
+  // the wall and window go on layer 1 and are baked into a canvas behind the hero type, so "MY" can sit
+  // between the wall and the cases; lights shine on both layers
+  roomParts.wall.traverse((o) => o.layers.set(1));
+  scene.traverse((o) => { if (o.isLight) o.layers.enable(1); });
+  const roomCtx = roomCanvas?.getContext('2d');
+  function bakeRoom() {
+    if (!roomCtx) return;
+    roomCanvas.width = canvas.width; roomCanvas.height = canvas.height;
+    camera.layers.set(1); renderer.render(scene, camera); roomCtx.drawImage(canvas, 0, 0); camera.layers.set(0);
+    roomCanvas.classList.add('is-in');
+  }
   const ray = makeRay(key.position.clone(), new THREE.Vector3(-0.8, FLOOR_Y, 0.3), 2.4); scene.add(ray);
 
   let motes = null;
@@ -623,11 +636,13 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
   cases.forEach((k) => place(k, 0));
   renderer.render(scene, camera);
   onReady?.();
+  // the wall fades in just after the shelf is up, so it never holds the first frame back
+  setTimeout(() => requestAnimationFrame(bakeRoom), 60);
 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
   io.observe(canvas);
   let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); onSettle?.(cur); }, 140); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); bakeRoom(); onSettle?.(cur); }, 140); });
 
   return {
     intro, focus, flyAway, flyBack, anchors,
