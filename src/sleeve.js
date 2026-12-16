@@ -120,15 +120,13 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
     if (nw) io.observe(nw);
     const gc = art.querySelector('[data-go-cta]');
     if (gc) io.observe(gc);
+    art.querySelectorAll('.shot__frame img').forEach((im) => {
+      const fit = () => { if (im.naturalWidth) im.closest('.shot__frame').style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`; };
+      if (im.complete) fit(); else im.addEventListener('load', fit, { once: true });
+    });
     art.querySelectorAll('[data-fig]').forEach((f) => { gsap.set(f.querySelector('.shot__frame'), { clipPath: 'inset(18% 18% 18% 18%)' }); gsap.set(f.querySelectorAll('.x, .fig > span'), { autoAlpha: 0 }); io.observe(f); });
   }
 
-  let pr = 0;
-  body.addEventListener('scroll', () => { if (!pr) pr = requestAnimationFrame(() => {
-    pr = 0; const vh = innerHeight;
-    const imgs = [...body.querySelectorAll('.shot__frame img')], rs = imgs.map((im) => im.parentNode.getBoundingClientRect());
-    imgs.forEach((im, k) => { const p = (rs[k].top + rs[k].height / 2 - vh / 2) / vh; im.style.translate = `0 ${(p * -6).toFixed(2)}%`; });
-  }); }, { passive: true });
   mouseParallax(root);
 
   function revealFig(f) {
