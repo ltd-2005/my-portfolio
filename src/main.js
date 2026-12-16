@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, MARQUEE, MARQUEE2, PRINCIPLES, CREDITS } from './data.js';
 import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
+import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
 import { grain, richText, createMarquee, kinetic, mouseParallax } from './fx.js';
 
@@ -129,11 +130,13 @@ const sleeve = createSleeve({
   },
 });
 
+// the texture bake starts now, in a worker, while the three.js chunk downloads
+const tier = pickTier(), baked = startBake(tier.level);
 async function bootShelf() {
   try {
-    const { createShelf, pickTier } = await import('./cds.js');
+    const { createShelf } = await import('./cds.js');
     shelf = await createShelf({
-      canvas: $('.hero__canvas'), items: CHANNELS, tier: pickTier(), onReady: heroReady,
+      canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, onReady: heroReady,
       onFocus: (i) => { callouts?.hide(); setSpec(i); },
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
