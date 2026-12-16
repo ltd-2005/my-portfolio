@@ -2,8 +2,8 @@
 export const PROFILE = {
   name: 'Đạt',                       // PLACEHOLDER: full name
   title: 'Web designer & developer', // PLACEHOLDER
-  heroBack: 'ĐẠT',                   // word behind the TV (upper left)
-  heroFront: 'WORKS',                // word in front of the TV (lower right)
+  heroBack: 'ĐẠT',                   // word behind the shelf (upper left)
+  heroFront: 'WORKS',                // word in front of the shelf (lower right)
   town: 'Hà Nội',                    // PLACEHOLDER
   tz: 'Asia/Ho_Chi_Minh',
   links: [
@@ -14,7 +14,7 @@ export const PROFILE = {
   ],
 };
 
-// Each website is a TV channel. tier 1 = featured, 2 = selected, 3 = more work.
+// Each website is a CD case on the shelf. tier 1 = featured, 2 = selected, 3 = more work.
 // shots: public/shots/<slug>-N.webp, captured from the live sites (scripts/shots.mjs encodes them).
 export const TIERS = { 1: 'Featured', 2: 'Selected', 3: 'More work' };
 
@@ -67,4 +67,4 @@ export const PRINCIPLES = [
   { t: 'Smooth is built in on day one, never retrofitted.', k: 'Speed' },
 ];
 
-export const CREDITS = 'TV model: “Old TV” by pibanezl, CC BY 4.0, via Sketchfab.';
+export const CREDITS = 'Cases modelled and printed in three.js. Set in Geist.';
