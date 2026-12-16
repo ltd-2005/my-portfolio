@@ -182,14 +182,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .sleeve__wn { font: 400 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .sleeve__wt { font-family: var(--display); font-weight: var(--dw); letter-spacing: var(--dls); text-transform: uppercase; font-size: clamp(56px, 11vw, 200px); line-height: 1; padding: .12em 0 .06em; }
 .sleeve__bar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px var(--m); color: var(--ink66); font: 400 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-.sleeve__bar--top { border-bottom: 1px solid var(--line); }
+.sleeve__bar--top { border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto 1fr; }
+.sleeve__bar--top > :first-child { justify-self: start; }
+.sleeve__back { justify-self: center; }
+/* bold on hover without moving: a bold copy reserves the width, the two layers swap */
+.hb { display: inline-grid; }
+.hb > span, .hb::after { grid-area: 1 / 1; text-align: center; transition: opacity .16s ease; }
+.hb::after { content: attr(data-t); font-weight: 700; opacity: 0; color: var(--ink); }
+.sleeve__back:hover .hb > span, .sleeve__back:focus-visible .hb > span { opacity: 0; }
+.sleeve__back:hover .hb::after, .sleeve__back:focus-visible .hb::after { opacity: 1; }
 .sleeve__bar--bottom { border-top: 1px solid var(--line); }
 .sleeve__bar button { transition: color .16s; text-transform: inherit; letter-spacing: inherit; } .sleeve__bar button:hover { color: var(--accent); }
 .sleeve__dial { display: flex; gap: 6px; }
 .sleeve__dial button { width: 36px; height: 30px; border: 1px solid var(--line); border-radius: 5px; transition: color .16s, background-color .16s; }
 .sleeve__dial button[aria-current='true'] { background: var(--ink); color: var(--bg); }
 .sleeve__body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--m) 10vh; outline: none; scrollbar-width: thin; scrollbar-color: var(--ink40) transparent; }
-@media (max-width: 640px) { .sleeve__clock, .sleeve__dial { display: none; } }
+@media (max-width: 640px) { .sleeve__dial { display: none; } }
 
 .pj { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--g); row-gap: 40px; padding-top: 7vh; }
 .pj__kicker { grid-column: 1 / -1; margin: 0 0 -22px; display: flex; justify-content: space-between; font: 400 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink66); }
