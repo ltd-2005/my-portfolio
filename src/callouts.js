@@ -38,7 +38,7 @@ export function scribblePath(cx, cy, rx, ry, seed = 1) {
   return d;
 }
 
-export function createCallouts({ root, shelf, items, tiers }) {
+export function createCallouts({ root, shelf, items, tiers, avoidEl }) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'callouts__svg'); svg.setAttribute('aria-hidden', 'true');
   root.appendChild(svg);
@@ -69,16 +69,20 @@ export function createCallouts({ root, shelf, items, tiers }) {
     if (shown < 0) return;
     const A = shelf.anchors(shown); if (!A) return;
     const r = A.rect, W = root.clientWidth, Hh = root.clientHeight;
+    const fr = avoidEl?.getBoundingClientRect(), rr = root.getBoundingClientRect();
+    const avoid = fr ? { r: fr.right - rr.left, t: fr.top - rr.top } : null;
     if (W !== geom.w || Hh !== geom.h) { geom.w = W; geom.h = Hh; svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); }
     for (const c of calls) {
       if (mobile && c.key !== 'num' && c.key !== 'disc') { c.label.style.visibility = 'hidden'; c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = 'hidden'; continue; }
       c.label.style.visibility = c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = '';
       const p = A[c.key];
       let [lx, ly] = c.place(r);
-      if (mobile) { lx = c.key === 'num' ? 14 : W - 14 - (c.lw || 160); ly = c.key === 'num' ? r.t - 22 : r.b + 46; }
+      if (mobile) { lx = c.key === 'num' ? 14 : W - 14 - (c.lw || 160); ly = r.t - 22; }
       const lw = c.lw || (c.lw = c.label.offsetWidth || 150);
       if (c.side < 0 && !mobile) lx -= lw;
       lx = Math.max(14, Math.min(W - 14 - lw, lx));
+      // keep clear of the spec sheet and controls in the corner
+      if (!mobile && avoid && lx < avoid.r + 20 && ly > avoid.t - 12) lx = avoid.r + 28;
       ly = Math.max(70, Math.min(Hh - 24, ly));
       c.label.style.transform = `translate3d(${lx.toFixed(1)}px, ${(ly - c.label.offsetHeight - 6).toFixed(1)}px, 0)`;
       // leader: from the anchor to the near end of the underline, then under the label
