@@ -21,6 +21,40 @@ export function grain() {
   r.setProperty('--grain-l', tile(5, 6));
 }
 
+// ---------- static: a retro film-grain / TV-static layer over the whole site ----------
+// Baked once into a small tile, then jumped around with a stepped CSS transform (about 12 fps),
+// so it costs the compositor, not the main thread. Scanlines are a fixed gradient; a soft roll
+// bar drifts down on strong devices only. Reduced motion keeps a still grain. ?static=0 turns it off.
+let staticEl = null;
+export function staticOverlay(level = 2) {
+  const q = new URLSearchParams(location.search).get('static');
+  if (q === '0') return;
+  const S = 160, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), id = g.createImageData(S, S);
+  for (let i = 0; i < id.data.length; i += 4) {
+    const r = Math.random(), v = r < 0.5 ? 0 : 255; // dark and light specks, so it reads on both themes
+    id.data[i] = id.data[i + 1] = id.data[i + 2] = v;
+    id.data[i + 3] = Math.random() < 0.55 ? 0 : 40 + Math.random() * 150;
+  }
+  g.putImageData(id, 0, 0);
+  const el = document.createElement('div');
+  el.className = 'static';
+  el.setAttribute('aria-hidden', 'true');
+  el.dataset.level = String(level);
+  if (reduce || level === 0) el.classList.add('is-still');
+  el.innerHTML = '<div class="static__grain"></div><div class="static__lines"></div>' + (level >= 2 && !reduce ? '<div class="static__roll"></div>' : '');
+  el.style.setProperty('--static', `url(${c.toDataURL('image/png')})`);
+  if (q && +q > 0) el.style.setProperty('--static-k', String(Math.min(3, +q)));
+  document.body.appendChild(el);
+  staticEl = el;
+}
+// a short, stronger crackle for big moments (a case opening, the project swipe)
+export function staticBurst() {
+  if (!staticEl || reduce) return;
+  staticEl.classList.remove('is-burst'); void staticEl.offsetWidth; staticEl.classList.add('is-burst');
+  clearTimeout(staticBurst.t); staticBurst.t = setTimeout(() => staticEl.classList.remove('is-burst'), 560);
+}
+
 // ---------- rich text: *bold* and _accent_ marks, split into words and (optionally) characters.
 // Emphasis classes sit on every piece from the first frame, so coloured words never lag behind.
 export function richText(el, text, { chars = false, cls = 'c' } = {}) {
