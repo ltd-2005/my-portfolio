@@ -9,7 +9,7 @@ p.on('pageerror', (e) => console.log('pageerror:', e.message));
 await p.goto(url); await p.waitForTimeout(11000);
 await p.mouse.move(300, 120, { steps: 3 }); await p.waitForTimeout(500);
 await p.screenshot({ path: `${out}-dot.png`, clip: { x: 200, y: 60, width: 200, height: 120 } });
-const bb = await (await p.$('[data-shelf-open]')).boundingBox();
+const bb = await (await p.$('[data-more-open]')).boundingBox();
 await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 3 }); await p.waitForTimeout(600);
 console.log('button pill', await p.evaluate(() => document.querySelector('.cursor').className));
 await p.screenshot({ path: `${out}-btn.png`, clip: { x: bb.x - 60, y: bb.y - 40, width: bb.width + 120, height: bb.height + 80 } });
