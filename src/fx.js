@@ -77,9 +77,9 @@ export function richText(el, text, { chars = false, cls = 'c' } = {}) {
   return out;
 }
 
-// ---------- marquee: words mixed with photo pills. Hover turns a word bold and warm; its
-// neighbours slide aside to keep their distance. Width never changes in layout (the bold copy
-// is an overlay and the shift is a transform), so the loop never jumps.
+// ---------- marquee: words mixed with photo pills. Hover eases a word up to bold and warm; its
+// neighbours slide aside to keep their distance. Width never changes in layout (the painted copy
+// is an overlay whose weight animates, and the shift is a transform), so the loop never jumps.
 export function createMarquee(el, items, { speed = 0.045, dir = -1, velocity = () => 0 } = {}) {
   const one = items.map((it) => it.src
     ? `<span class="mq__pill"><img src="${esc(it.src)}" alt="" decoding="async" loading="lazy"></span>`
@@ -104,10 +104,24 @@ export function createMarquee(el, items, { speed = 0.045, dir = -1, velocity = (
     track.style.transform = `translate3d(${x}px,0,0)`;
   };
   gsap.ticker.add(tick);
+  // the bold width is read from a throwaway probe (the overlay itself is mid-transition), once per
+  // word, and forgotten when the size or fonts change
+  const boldW = new WeakMap();
+  const forget = () => kids.forEach((k) => boldW.delete(k));
+  addEventListener('resize', forget); document.fonts?.addEventListener?.('loadingdone', forget);
+  const bold = (k) => {
+    let w = boldW.get(k);
+    if (w == null) {
+      const p = document.createElement('span');
+      p.className = 'mq__probe'; p.textContent = k.querySelector('.mq__r').textContent;
+      k.append(p); w = p.offsetWidth; p.remove(); boldW.set(k, w);
+    }
+    return w;
+  };
   if (fine) kids.forEach((k, i) => {
     if (!k.classList.contains('mq__word')) return;
     k.addEventListener('mouseenter', () => {
-      const r = k.querySelector('.mq__r').offsetWidth, b = k.querySelector('.mq__b').offsetWidth;
+      const r = k.querySelector('.mq__r').offsetWidth, b = bold(k);
       const push = Math.max(0, (b - r) / 2) + 14;
       k.classList.add('is-on');
       kids.forEach((o, j) => { if (j !== i) o.style.transform = `translateX(${j < i ? -push : push}px)`; });
