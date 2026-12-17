@@ -372,13 +372,16 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
   // x stations and sizes by distance from the centre: the middle three are large, the centre largest
   const XS = { wide: [0, 2.45, 4.3, 5.55, 6.8, 8.05], narrow: [0, 1.8, 3.1, 4.2, 5.3, 6.4] };
   const SC = [1.5, 1.1, 0.84, 0.8, 0.78, 0.76];
+  const SIDE_DY = 0.1;
   const lerpTab = (tab, ad) => { const k = Math.min(Math.floor(ad), tab.length - 2), f = Math.min(1, ad - k); return tab[k] + (tab[k + 1] - tab[k]) * f; };
   function place(k, t) {
     const d = offset(k.i), ad = Math.abs(d), sg = Math.sign(d);
     const x = sg * lerpTab(narrow ? XS.narrow : XS.wide, ad) * st.spread;
     const sc = lerpTab(SC, ad) * (narrow ? 0.92 : 1);
     const g = k.group;
-    g.position.set(x, 0, -Math.min(ad, 4) * 0.8 + Math.max(0, 1 - ad) * 0.45);
+    // left neighbours (d < 0) sit a touch lower, right ones (d > 0) a touch higher; eases to 0 at the centre
+    const gy = Math.max(-1, Math.min(1, d)) * SIDE_DY;
+    g.position.set(x, gy, -Math.min(ad, 4) * 0.8 + Math.max(0, 1 - ad) * 0.45);
     const yaw = -Math.max(-2.5, Math.min(2.5, d)) * 0.3;
     g.rotation.set(-0.09 + bank * 0.025, yaw + bank * 0.16, 0.02 * Math.max(-2, Math.min(2, d)) - bank * 0.03);
     g.scale.setScalar(sc);
@@ -396,7 +399,7 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
     const blob = shadowBlobs[k.i];
     blob.visible = g.visible && s.s > 0.5;
     blob.position.x = x; blob.position.z = g.position.z + 0.1; blob.scale.setScalar(sc);
-    const lift = (b.position.y + 1.02 - H / 2) * sc + 0.4 * (1 - s.s);
+    const lift = gy + (b.position.y + 1.02 - H / 2) * sc + 0.4 * (1 - s.s);
     blob.material.opacity = Math.max(0, 0.8 - lift * 0.5) * st.intro;
   }
 
