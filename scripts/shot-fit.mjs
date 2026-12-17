@@ -9,7 +9,7 @@ const jpegSize = (f) => { const d = fs.readFileSync(f); for (let o = 2; o < d.le
 const SRC = Object.fromEntries(fs.readdirSync('shots-src').filter((f) => f.endsWith('.jpg')).map((f) => [f.replace('.jpg', ''), jpegSize(`shots-src/${f}`)]));
 const [url = 'http://localhost:4173/'] = process.argv.slice(2);
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const VIEWS = [[1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844]];
+const VIEWS = (process.env.VIEWS || '1440x900,1280x800,1024x768,768x1024,390x844').split(',').map((v) => v.split('x').map(Number));
 let fails = 0, checked = 0;
 
 const audit = (SRC) => Promise.all([...document.querySelectorAll('.sleeve .shot')].map(async (f) => {
