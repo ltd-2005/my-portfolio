@@ -8,11 +8,17 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 // ---------- grain: a small baked noise tile, laid over the background at low strength ----------
 export function grain() {
-  const S = 180, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d'), id = g.createImageData(S, S);
-  for (let q = 0; q < id.data.length; q += 4) { const v = Math.random() * 255; id.data[q] = id.data[q + 1] = id.data[q + 2] = v; id.data[q + 3] = 22 + Math.random() * 18; }
-  g.putImageData(id, 0, 0);
-  document.documentElement.style.setProperty('--grain', `url(${c.toDataURL('image/png')})`);
+  // eased: the speckle is now a light dusting, softer still on the paper theme where dark specks read stronger
+  const tile = (a0, a1) => {
+    const S = 180, c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d'), id = g.createImageData(S, S);
+    for (let q = 0; q < id.data.length; q += 4) { const v = Math.random() * 255; id.data[q] = id.data[q + 1] = id.data[q + 2] = v; id.data[q + 3] = a0 + Math.random() * a1; }
+    g.putImageData(id, 0, 0);
+    return `url(${c.toDataURL('image/png')})`;
+  };
+  const r = document.documentElement.style;
+  r.setProperty('--grain-d', tile(8, 8));
+  r.setProperty('--grain-l', tile(5, 6));
 }
 
 // ---------- rich text: *bold* and _accent_ marks, split into words and (optionally) characters.

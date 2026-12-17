@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My works</title>
 <meta name="description" content="My works: a shelf of CD cases, one for every website.">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <script>
   // font pairing: ?font=1 (Instrument Serif + Instrument Sans), 2 (Geist), 3 (Bricolage Grotesque + Inter Tight)
   (function () { var f = new URLSearchParams(location.search).get('font'); document.documentElement.dataset.font = /^[123]$/.test(f || '') ? f : '1'; })();
+  // theme: light by default, the dark scene on request; the choice is remembered
+  (function () { var t = null; try { t = localStorage.getItem('theme'); } catch (e) {} document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; })();
 </script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<style>html{background:#0b0a09}#welcome{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center}</style>
+<style>html{background:#0b0a09}#welcome{position:fixed;inset:0;z-index:100;background:#000;color:#ede9e3;display:grid;place-items:center}html[data-theme=light],html[data-theme=light] #welcome{background:#ebe5da;color:#16130f}</style>
 </head>
 <body>
 <div id="welcome" aria-hidden="true"><span class="welcome__mark">MY WORKS</span></div>
@@ -24,7 +26,10 @@
     <a href="#about" class="hb hb--u" data-t="About"><span data-scramble>About</span></a>
     <a href="#contact" class="hb hb--u" data-t="Contact"><span data-scramble>Contact</span></a>
   </nav>
-  <span class="nav__clock" data-clock>--:-- GMT+7</span>
+  <div class="nav__end">
+    <button type="button" class="theme" data-theme-toggle aria-label="Switch to dark mode"><span class="theme__i" aria-hidden="true"><span class="theme__s"></span></span><span class="theme__t" data-t="Dark"><span data-theme-label>Dark</span></span></button>
+    <span class="nav__clock" data-clock>--:-- GMT+7</span>
+  </div>
 </header>
 
 <main id="top">
