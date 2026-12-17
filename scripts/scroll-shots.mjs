@@ -8,7 +8,7 @@ await p.goto(url); await p.waitForTimeout(8000);
 const H = await p.evaluate(() => document.documentElement.scrollHeight);
 let i = 0;
 for (let y = 0; y < H; y += +h * 0.9) {
-  await p.evaluate((y) => window.__lenis.scrollTo(y, { immediate: true }), y);
+  await p.evaluate((y) => document.querySelector('.more__scroll').scrollTop = y, y);
   await p.waitForTimeout(1800);
   await p.screenshot({ path: `${out}-${String(i++).padStart(2, '0')}.png` });
 }

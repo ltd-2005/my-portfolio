@@ -1,13 +1,13 @@
 import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, MARQUEE, MARQUEE2, PRINCIPLES, CREDITS } from './data.js';
 import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
 import { grain, richText, createMarquee, kinetic, mouseParallax } from './fx.js';
+import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
 grain();
 
@@ -41,25 +41,25 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 
 // ---------- the page is just the hero; everything else scrolls inside a panel ----------
-// one clock: GSAP's ticker drives the panel's Lenis and ScrollTrigger
+// the panel scrolls natively; Daybook's wheel glide (src/scroll.js) smooths mouse-wheel notches,
+// trackpads and touch keep their own momentum. GSAP's ticker reads the panel's speed for the marquees.
 const moreEl = $('#more'), moreScroll = $('.more__scroll');
-const lenis = new Lenis({ wrapper: moreScroll, content: $('.more__inner'), duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: !reduce });
-lenis.on('scroll', ScrollTrigger.update);
 ScrollTrigger.defaults({ scroller: moreScroll });
-gsap.ticker.add((t) => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
-window.__lenis = lenis;
+let panelV = 0, panelLast = 0;
+gsap.ticker.add(() => { const y = moreScroll.scrollTop; panelV = y - panelLast; panelLast = y; });
+const NAV_OFFSET = 60; // sections land just under the nav
 
 let moreOpen = false, moreBusy = false;
 function openMore(target) {
   if (moreBusy) return;
-  const go = () => { if (target) lenis.scrollTo(target, { immediate: !moreOpen || reduce, offset: -60, force: true }); };
-  if (moreOpen) { lenis.scrollTo(target || 0, { duration: 1.2, offset: -60 }); return; }
+  const go = () => scrollToSection(moreScroll, target, { offset: NAV_OFFSET, instant: true });
+  if (moreOpen) { scrollToSection(moreScroll, target, { offset: NAV_OFFSET }); return; }
   moreOpen = true; moreBusy = true;
   moreEl.removeAttribute('inert'); moreEl.setAttribute('aria-hidden', 'false');
   document.documentElement.classList.add('is-more');
   callouts?.hide(true); shelf?.pause?.();
-  ScrollTrigger.refresh(); go();
+  ScrollTrigger.refresh(); go(); spy.refresh();
   gsap.fromTo(moreEl, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0.01 : 1.0, ease: 'expo.inOut',
     onComplete: () => { moreBusy = false; moreScroll.focus({ preventScroll: true }); ScrollTrigger.refresh(); } });
 }
@@ -71,6 +71,7 @@ function closeMore() {
     moreOpen = false; moreBusy = false;
     moreEl.setAttribute('inert', ''); moreEl.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('is-more');
+    markNav(null);
     if (shelf && !sleeve.open) callouts?.show(shelf.index);
     res();
   } }));
@@ -90,8 +91,8 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(
 // two marquees in the panel: words mixed with photo pills cut from the sites' own screenshots
 const pills = CHANNELS.map((c) => ({ src: c.shots[0].replace('.webp', '-sm.webp') }));
 const mix = (words, off) => words.flatMap((w, k) => (k % 2 ? [{ text: w }, pills[(k + off) % pills.length]] : [{ text: w }]));
-createMarquee($('[data-marquee="a"]'), mix(MARQUEE, 0), { velocity: () => lenis.velocity || 0 });
-createMarquee($('[data-marquee="b"]'), mix(MARQUEE2, 5), { dir: 1, speed: 0.035, velocity: () => lenis.velocity || 0 });
+createMarquee($('[data-marquee="a"]'), mix(MARQUEE, 0), { velocity: () => panelV });
+createMarquee($('[data-marquee="b"]'), mix(MARQUEE2, 5), { dir: 1, speed: 0.035, velocity: () => panelV });
 
 if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse. Tap a case to open.';
 
@@ -184,6 +185,7 @@ Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
     heroIntro();
     const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
     if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);
+    else setTimeout(fromHash, 900);
   }, 350);
 });
 
@@ -214,14 +216,36 @@ addEventListener('wheel', (e) => {
   const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
   shelf?.wheel(e.deltaMode === 1 ? d * 40 : d);
 }, { passive: false });
+// registered after the shelf's wheel, so on the hero the shelf's preventDefault wins
+smoothWheel();
 $('[data-more-open]').addEventListener('click', () => openMore());
 $$('[data-more-close]').forEach((b) => b.addEventListener('click', () => closeMore()));
 $$('.nav a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
+  a.blur();
   const id = a.getAttribute('href');
   if (id === '#top') { closeMore(); return; }
   openMore($(id));
 }));
+
+// scroll spy: the nav highlight and the address bar follow the panel section on screen
+const SECTIONS = ['work', 'about', 'contact'];
+let navHash = location.hash.replace(/^#/, '');
+function markNav(id) {
+  $$('.nav__links a[href^="#"]').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${id}`));
+  const want = id || '';
+  if (want !== navHash && !/^cd-/.test(location.hash.slice(1))) {
+    navHash = want;
+    history.replaceState(history.state, '', want ? `#${want}` : location.pathname + location.search);
+  }
+}
+const spy = scrollSpy(moreScroll, SECTIONS.map((id) => $(`#${id}`)), { top: NAV_OFFSET, onChange: (id) => { if (moreOpen) markNav(id); } });
+// a #work, #about or #contact address opens the panel there; typing a new one glides there
+function fromHash() {
+  const id = location.hash.replace(/^#/, '');
+  if (SECTIONS.includes(id) && !sleeve.open && !opening) { navHash = id; openMore($(`#${id}`)); }
+}
+addEventListener('hashchange', fromHash);
 $$('.more a[href="#top"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); closeMore(); }));
 $('[data-shelf-prev]').addEventListener('click', () => shelf?.prev());
 $('[data-shelf-next]').addEventListener('click', () => shelf?.next());
@@ -320,7 +344,7 @@ if (!reduce) {
   const night = { '--bg': '#0b0a09', '--ink': '#ede9e3', '--hi': '#ffb46b' }, paper = { '--bg': '#ebe5da', '--ink': '#16130f', '--hi': '#b5531c' };
   gsap.set(moreEl, paper);
   ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%',
-    onToggle: (st) => gsap.to(moreEl, { ...(st.isActive ? night : paper), duration: 0.9, ease: 'power2.inOut', overwrite: true }) });
+    onToggle: (st) => gsap.to(moreEl, { ...(st.isActive ? night : paper), duration: 0.9, ease: 'power2.inOut', overwrite: 'auto' }) });
 
   // end of page: everything but the wordmark slides to its nearest edge
   const exits = $$('[data-exit]');
@@ -334,4 +358,4 @@ kinetic($('.contact__big .m > span'));
 mouseParallax(moreEl);
 
 // debug seek for screenshots: ?debug
-if (params.has('debug')) window.__debug = { openCase, sleeve, lenis, get shelf() { return shelf; } };
+if (params.has('debug')) window.__debug = { openCase, sleeve, moreScroll, get shelf() { return shelf; } };

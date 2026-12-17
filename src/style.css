@@ -28,9 +28,6 @@ html[data-font='3'] { --display: 'Bricolage Grotesque Variable', system-ui, sans
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html { background: var(--bg); }
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: clip; }
 body {
   margin: 0; color: var(--ink); font: 400 16px/1.5 var(--sans); overflow-x: clip;
   background: var(--grain) repeat, repeating-linear-gradient(90deg, transparent 0 3px, var(--stripe) 3px 4px), radial-gradient(140% 100% at 30% 20%, var(--glow), var(--bg) 70%);
@@ -217,6 +214,7 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 .hb::after { content: attr(data-t); font-weight: 700; opacity: 0; color: var(--ink); }
 .sleeve__back:hover .hb > span, .sleeve__back:focus-visible .hb > span, a.hb:hover > span, a.hb:focus-visible > span { opacity: 0; }
 .sleeve__back:hover .hb::after, .sleeve__back:focus-visible .hb::after, a.hb:hover::after, a.hb:focus-visible::after { opacity: 1; }
+a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1; }
 .hb--u::after { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .32em; }
 .nav a.hb:hover { color: var(--ink); }
 .sleeve__bar--bottom { border-top: 1px solid var(--line); }

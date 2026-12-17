@@ -22,7 +22,7 @@ await p.keyboard.press('Escape'); await p.waitForTimeout(6000);
 await p.screenshot({ path: `${out}-5-back.png` });
 await p.click('[data-more-open]'); await p.waitForTimeout(3000);
 await p.screenshot({ path: `${out}-6-more.png` });
-await p.evaluate(() => window.__lenis.scrollTo('#work', { immediate: true, offset: -60 })); await p.waitForTimeout(2500);
+await p.evaluate(() => { const s = document.querySelector('.more__scroll'); s.scrollTop += document.querySelector('#work').getBoundingClientRect().top - s.getBoundingClientRect().top - 60; }); await p.waitForTimeout(2500);
 await p.screenshot({ path: `${out}-7-work.png` });
 const over = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 console.log('h-overflow', over);
