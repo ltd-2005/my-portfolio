@@ -137,27 +137,59 @@ function canvasTex(w, h) {
   return { cv, tex };
 }
 
+// ---------- a dark studio for the glass lids to reflect ----------
+// Emissive strips, none of them straight in front of the cases (a frontal light leaves a hot spot
+// on the lid): two slim diagonal bars well up and left of centre, a tall softbox to the upper left (the key's side), a long strip overhead, a thin
+// cool strip to the right and a faint wide panel behind the camera for a whisper of sheen.
+function glassStudio(renderer, look, size) {
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x000000);
+  const strip = (w, h, rgb, k, pos, at, roll = 0) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    m.material.color.setRGB(rgb[0] * k, rgb[1] * k, rgb[2] * k); m.position.set(...pos); m.lookAt(...at); m.rotateZ(roll); sc.add(m);
+  };
+  const warm = look === 'light' ? [1, 0.97, 0.92] : [1, 0.9, 0.78], cool = [0.8, 0.88, 1];
+  strip(0.7, 7, warm, 6, [-4.2, 2.2, 3.2], [0, 0, 0]);       // tall softbox, upper left
+  // two slim diagonal bars up and to the left of straight on: the classic double glint that
+  // crosses a corner of a jewel case, thin enough to leave the print readable
+  strip(0.22, 9, [1, 1, 1], 2.6, [-2.4, 2.2, 7.4], [0, 0, 0], 0.62);
+  strip(0.08, 9, [1, 1, 1], 2.2, [-3.1, 2.6, 7.0], [0, 0, 0], 0.62);
+  strip(7, 0.5, [1, 1, 1], 4.5, [0.5, 4.4, 1.2], [0, 0, 0]);   // long strip overhead
+  strip(0.35, 6, cool, 3.5, [4.4, 0.6, 1.6], [0, 0, 0]);      // thin cool strip, right
+  strip(12, 5, [1, 1, 1], look === 'light' ? 0.16 : 0.07, [0, 0.5, 9], [0, 0, 0]); // faint wide panel behind the camera
+  strip(14, 0.08, [1, 1, 1], 2.2, [0, -1.6, 4], [0, 0, 0]);   // a thin floor-line glint along the lower edge
+  const pm = new THREE.PMREMGenerator(renderer);
+  const tex = pm.fromScene(sc, 0.012, 0.1, 100, { size }).texture; pm.dispose();
+  sc.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  return tex;
+}
+
 // ---------- shared materials and geometry ----------
 function sharedParts(maps) {
   const black = new THREE.MeshPhysicalMaterial({ color: 0x111113, roughness: 0.42, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.22,
     normalMap: maps.plasticNormal, normalScale: new THREE.Vector2(0.35, 0.35), clearcoatRoughnessMap: maps.scratchRough });
   const hubMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1c20, roughness: 0.3, clearcoat: 0.5 });
-  // the clear lid is two layers: a faint tinted body whose edges thicken at grazing angles,
-  // plus a reflection-only layer added on top so the highlights stay bright
-  const clear = new THREE.MeshPhysicalMaterial({ color: 0x0e1014, roughness: 0.12, metalness: 0, specularIntensity: 0.15, transparent: true, opacity: 0.03, depthWrite: false });
+  // the clear lid is glass-like and two layers: a faint tinted body whose edges thicken at
+  // grazing angles (like the green-grey edge of real glass), plus a reflection-only layer added on
+  // top. The reflection layer sees its own dark studio (glassStudio) with a few sharp light strips
+  // off to the sides and above, so the lid shows crisp streaks that slide as the cases move, while
+  // straight on it stays dark and the cover art reads through it.
+  const clear = new THREE.MeshPhysicalMaterial({ color: 0x0c1112, roughness: 0.05, metalness: 0, specularIntensity: 0.2, transparent: true, opacity: 0.025, depthWrite: false });
   clear.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
-       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 4.0);
-       gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.4, 0.0, 0.7);`);
+       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
+       gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.5, 0.0, 0.75);`);
   };
-  const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.12, roughnessMap: maps.scratchRough, metalness: 0, specularIntensity: 0.45,
-    envMapIntensity: 0.5, depthWrite: false, transparent: true, ...ADD });
-  // soft-clip the reflection: highlights read as faint streaks and can never white out the print
+  const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.035, roughnessMap: maps.scratchRough, metalness: 0, ior: 1.52,
+    specularIntensity: 1, envMapIntensity: 1, depthWrite: false, transparent: true, ...ADD });
+  // a gentle shoulder instead of a hard clip: streaks get bright and crisp but top out below
+  // white, so they glint across the print without washing it away; plus a thin fresnel rim
   shine.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
-       gl_FragColor.rgb = gl_FragColor.rgb / (1.0 + gl_FragColor.rgb * 6.0) * 0.9;`);
+       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 5.0);
+       vec3 c = gl_FragColor.rgb + vec3(0.55, 0.6, 0.66) * fr * 0.35;
+       gl_FragColor.rgb = c / (1.0 + c * 1.6) * 1.25;`);
   };
   const silver = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd2, roughness: 0.3, roughnessMap: maps.grooveRough, metalness: 1,
     iridescence: 0.9, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620 });
@@ -350,9 +382,10 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   // light: a soft warm sky fill, a paler key, a gentle blue rim, no visible beam or motes
   // (additive glow vanishes on paper), and warm brown floor shadows at lower strength
   const THEMES = {
-    dark: { hemi: [0x3a3430, 0x0b0a09, 0.4], env: 0.32, key: [0xffb46b, 125], rim: [0x8fa9e8, 0.9], beam: 1, blob: [0x000000, 1], exp: 1.0 },
-    light: { hemi: [0xfff3e2, 0x8c7f6e, 1.5], env: 0.75, key: [0xffe3c4, 105], rim: [0xb8c8f0, 0.55], beam: 0, blob: [0x3a2a18, 0.62], exp: 1.05 },
+    dark: { hemi: [0x3a3430, 0x0b0a09, 0.4], env: 0.32, key: [0xffb46b, 125], rim: [0x8fa9e8, 0.9], beam: 1, blob: [0x000000, 1], exp: 1.0, glass: 1 },
+    light: { hemi: [0xfff3e2, 0x8c7f6e, 1.5], env: 0.75, key: [0xffe3c4, 105], rim: [0xb8c8f0, 0.55], beam: 0, blob: [0x3a2a18, 0.62], exp: 1.05, glass: 0.85 },
   };
+  const glass = {};
   let look3 = THEMES[theme] || THEMES.dark;
   function applyTheme(name) {
     look3 = THEMES[name] || THEMES.dark;
@@ -363,6 +396,9 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     renderer.toneMappingExposure = look3.exp;
     ray.visible = look3.beam > 0; if (motes) motes.visible = look3.beam > 0;
     shadowBlobs.forEach((m) => m.material.color.setHex(look3.blob[0]));
+    const g = THEMES[name] ? name : 'dark';
+    glass[g] ||= glassStudio(renderer, g, tier.level >= 2 ? 512 : 256);
+    parts.shine.envMap = glass[g]; parts.shine.envMapIntensity = look3.glass; parts.shine.needsUpdate = true;
   }
   applyTheme(theme);
 
