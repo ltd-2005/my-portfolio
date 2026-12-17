@@ -116,7 +116,6 @@ const cap = new Promise((r) => setTimeout(r, 4500));
 // ---------- the shelf of cases ----------
 let shelf = null, callouts = null;
 const cursor = createCursor();
-const reveal = () => { const r = $('.hero__canvas').getBoundingClientRect(); const A = shelf?.anchors(shelf.index); return A ? { x: A.rect.cx + r.left, y: A.rect.cy + r.top } : null; };
 
 // the name of the case in focus, up in the free space beside MY: the old name rolls up and out,
 // the new one rolls in from below
@@ -152,8 +151,8 @@ const sleeve = createSleeve({
   root: $('#sleeve'), items: CHANNELS, coverOf: (i) => shelf?.cover(i),
   onChange: (i) => { shelf?.focus(i, { instant: true }); setSpec(i, false); },
   onClose: (i) => {
-    shelf?.resume();
-    if (shelf && !reduce) shelf.flyBack(i); else shelf?.focus(i, { instant: true });
+    shelf?.resume(); shelf?.lock(false);
+    shelf?.focus(i, { instant: true });
     setSpec(i, false);
   },
 });
@@ -198,15 +197,12 @@ function openCase(i = shelf ? shelf.index : 0) {
   if (opening || sleeve.open) return;
   opening = true;
   const go = () => {
-    const fly = () => {
-      callouts?.hide(true);
-      if (shelf && !reduce) {
-        const at = reveal();
-        shelf.flyAway(i);
-        setTimeout(() => { sleeve.show(i, at); opening = false; setTimeout(() => shelf.pause(), 1100); }, 820);
-      } else { sleeve.show(i, reveal()); opening = false; }
+    // the same full-screen swipe as moving between projects; the shelf stops drawing once covered
+    const wipe = () => {
+      callouts?.hide(true); shelf?.lock(true);
+      sleeve.show(i, () => { opening = false; shelf?.pause(); });
     };
-    if (shelf && shelf.index !== i) { shelf.focus(i); setTimeout(fly, 900); } else fly();
+    if (shelf && shelf.index !== i) { shelf.focus(i); setTimeout(wipe, 900); } else wipe();
   };
   if (moreOpen) closeMore().then(() => setTimeout(go, 120));
   else go();

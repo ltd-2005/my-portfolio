@@ -660,30 +660,10 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   addEventListener('pointercancel', () => { drag = null; });
   document.addEventListener('pointerleave', () => setHover(-1));
 
-  // ---------- open: the case flies away; back: it returns ----------
-  function flyAway(i) {
-    locked = true; clearTimeout(settleT); setHover(-1);
-    const k = cases[i], s = k.st;
-    const tl = gsap.timeline();
-    tl.to(s, { out: 0, duration: 0.4, ease: 'power2.inOut', overwrite: 'auto' }, 0)
-      .to(s, { open: 0, duration: 0.35, ease: 'power2.inOut' }, 0.1)
-      .to(s, { hov: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' }, 0)
-      .to(s, { dz: 0.6, dy: 0.1, rx: 0.1, duration: 0.45, ease: 'sine.inOut' }, 0.15)
-      .to(s, { ry: Math.PI * 1.25, dy: 3.2, dz: -9, dx: 1.2, rx: -0.4, s: 0.6, duration: 1.0, ease: 'power3.in' }, 0.42)
-      .to(st, { spread: 2.6, duration: 1.0, ease: 'power2.in' }, 0.38)
-      .to(st, { beam: 0.45, duration: 0.8 }, 0.4);
-    return tl;
-  }
-  function flyBack(i) {
-    const k = cases[i], s = k.st;
-    cases.forEach((c) => Object.assign(c.st, c === k ? {} : { dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1 }));
-    st.f = nearest(i); tgt = st.f; cur = i;
-    gsap.set(s, { ry: -Math.PI * 1.1, dy: 2.6, dz: -8, dx: -1.2, rx: 0.4, s: 0.6, open: 0, out: 0, hov: 0 });
-    const tl = gsap.timeline({ onComplete: () => { locked = false; focusTo(st.f, { instant: true }); } });
-    tl.to(st, { spread: 1, duration: 1.1, ease: 'expo.out' }, 0)
-      .to(st, { beam: 1, duration: 1.2 }, 0)
-      .to(s, { ry: 0, dy: 0, dz: 0, dx: 0, rx: 0, s: 1, duration: 1.5, ease: 'power4.out' }, 0.05);
-    return tl;
+  // ---------- while a project page is open the shelf sits still under it and ignores input ----------
+  function lock(on) {
+    locked = on;
+    if (on) { clearTimeout(settleT); setHover(-1); drag = null; }
   }
 
   // ---------- intro: the cases drop in from above, one after another, and settle into place ----------
@@ -729,7 +709,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); onSettle?.(cur); }, 140); });
 
   return {
-    intro, focus, flyAway, flyBack, anchors,
+    intro, focus, lock, anchors,
     cover: (i) => cases[i]?.cover.cv,
     next: () => step(1), prev: () => step(-1), wheel,
     get index() { return cur; }, get locked() { return locked; }, get narrow() { return narrow; },
