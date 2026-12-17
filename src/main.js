@@ -219,57 +219,18 @@ addEventListener('wheel', (e) => {
 smoothWheel();
 $('[data-more-open]').addEventListener('click', () => openMore());
 $$('[data-more-close]').forEach((b) => b.addEventListener('click', () => closeMore()));
-$$('.nav a[href^="#"], .menu a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+$$('.nav a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
   a.blur();
-  if (menuIsOpen()) closeMenu(false);
   const id = a.getAttribute('href');
   if (id === '#top') { closeMore(); return; }
   openMore($(id));
 }));
 
-// ---------- the one nav button: Work, About and Contact in a small drop-down list ----------
-const menuBtn = $('[data-menu-btn]'), menuEl = $('#menu');
-const menuLinks = $$('.menu a');
-const menuIsOpen = () => !menuEl.hidden;
-function placeMenu() {
-  const r = menuBtn.getBoundingClientRect(), w = menuEl.offsetWidth;
-  const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
-  menuEl.style.left = `${x}px`; menuEl.style.top = `${r.bottom + 10}px`;
-}
-function openMenu(focusFirst) {
-  menuEl.hidden = false; placeMenu();
-  menuBtn.setAttribute('aria-expanded', 'true');
-  gsap.fromTo(menuEl, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0.01 : 0.38, ease: 'expo.out' });
-  gsap.fromTo(menuEl.querySelectorAll('li'), { opacity: 0 }, { opacity: 1, duration: reduce ? 0.01 : 0.3, stagger: 0.04, ease: 'power2.out' });
-  if (focusFirst) (menuEl.querySelector('a[aria-current]') || menuLinks[0]).focus();
-}
-function closeMenu(refocus) {
-  if (!menuIsOpen()) return;
-  menuBtn.setAttribute('aria-expanded', 'false');
-  gsap.killTweensOf(menuEl);
-  gsap.to(menuEl, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0.01 : 0.22, ease: 'power2.in', onComplete: () => { menuEl.hidden = true; } });
-  if (refocus) menuBtn.focus();
-}
-// keyboard opens it with focus on the first item; a mouse click leaves focus where it is
-menuBtn.addEventListener('click', (e) => (menuIsOpen() ? closeMenu(false) : openMenu(e.detail === 0)));
-menuBtn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(true); } });
-menuEl.addEventListener('keydown', (e) => {
-  const i = menuLinks.indexOf(document.activeElement);
-  if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); menuLinks[(i + 1) % menuLinks.length].focus(); }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); menuLinks[(i - 1 + menuLinks.length) % menuLinks.length].focus(); }
-  else if (e.key === 'Tab' && ((e.shiftKey && i === 0) || (!e.shiftKey && i === menuLinks.length - 1))) { e.preventDefault(); closeMenu(true); }
-});
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuIsOpen() && !menuEl.contains(document.activeElement)) closeMenu(true); });
-addEventListener('pointerdown', (e) => { if (menuIsOpen() && !menuEl.contains(e.target) && !menuBtn.contains(e.target)) closeMenu(false); });
-addEventListener('resize', () => { if (menuIsOpen()) placeMenu(); });
-
 // scroll spy: the nav highlight and the address bar follow the panel section on screen
 const SECTIONS = ['work', 'about', 'contact'];
 let navHash = location.hash.replace(/^#/, '');
 function markNav(id) {
-  $$('.menu a[href^="#"]').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === `#${id}`));
   const want = id || '';
   if (want !== navHash && !/^cd-/.test(location.hash.slice(1))) {
     navHash = want;
@@ -286,7 +247,6 @@ addEventListener('hashchange', fromHash);
 $$('.more a[href="#top"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); closeMore(); }));
 addEventListener('keydown', (e) => {
   if (sleeve.open || opening || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (menuIsOpen()) return; // the menu handles its own keys
   if (moreOpen) { if (e.key === 'Escape') closeMore(); return; }
   if (e.target.closest?.('a,button,input,textarea') && (e.key === 'Enter' || e.key === ' ')) return;
   if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); shelf?.next(); }
