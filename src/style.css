@@ -255,7 +255,7 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 .x::before { left: 6px; top: 0; width: 1px; height: 13px; } .x::after { top: 6px; left: 0; height: 1px; width: 13px; }
 .x--tl { left: -20px; top: -20px; } .x--tr { right: -20px; top: -20px; } .x--bl { left: -20px; bottom: -20px; } .x--br { right: -20px; bottom: -20px; }
 @media (max-width: 640px) { .x { display: none; } }
-.fig { position: relative; display: flex; gap: 14px; margin-top: 18px; margin-left: 18%; width: max-content; padding-bottom: 6px; font: 400 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.fig { position: relative; display: flex; gap: 14px; margin-top: 18px; margin-left: 18%; width: max-content; padding-bottom: 6px; padding-left: 18px; font: 400 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .fig__n { color: var(--warm); } .fig__t { color: var(--ink66); }
 .fig__svg { position: absolute; overflow: visible; pointer-events: none; }
 .fig__svg path { fill: none; stroke: var(--ink66); stroke-width: 1; }
