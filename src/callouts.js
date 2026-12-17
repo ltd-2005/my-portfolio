@@ -66,31 +66,50 @@ export function contourPath(poly, pad = 10, seed = 1, turns = 1.25) {
   return d;
 }
 
-// pencil loop that traces a quad's exact outline: straight edges, sharp corners, a slight hand wobble,
-// running a little past one full turn so the start and end overlap like a real pencil stroke
-export function squarePath(quad, pad = 8, seed = 1, turns = 1.12) {
+// pencil loop that traces any convex outline (the case with its lid at any swing): straight edges, sharp
+// corners, a slight hand wobble, a little past one full turn. Everything here is a smooth function of
+// the outline, so as the lid swings and corners come and go the line glides with it and never jumps:
+// the start sits where a fixed ray from the area centroid meets the outline, and the wobble runs on
+// distance travelled, not on point or corner counts.
+export function outlinePath(poly, pad = 8, seed = 1, turns = 1.12) {
   const rnd = (k) => { const x = Math.sin(seed * 91.7 + k * 12.9898) * 43758.5453; return x - Math.floor(x); };
-  let cx = 0, cy = 0; quad.forEach(([x, y]) => { cx += x; cy += y; }); cx /= 4; cy /= 4;
-  // offset every edge outward by pad, then intersect neighbouring edges so corners stay square
-  const lines = quad.map((a, i) => { const b = quad[(i + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
-    let nx = dy / l, ny = -dx / l; if ((a[0] - cx) * nx + (a[1] - cy) * ny < 0) { nx = -nx; ny = -ny; }
-    return [[a[0] + nx * pad, a[1] + ny * pad], [dx, dy]]; });
-  const pts = lines.map((L, i) => { const P = lines[(i + 3) % 4], [p, r] = P, [q, s2] = L;
-    const den = r[0] * s2[1] - r[1] * s2[0]; if (Math.abs(den) < 1e-6) return q;
+  const n = poly.length; if (n < 3) return '';
+  // signed area and area centroid (continuous as vertices appear, unlike the vertex average)
+  let A = 0, cx = 0, cy = 0;
+  for (let i = 0; i < n; i++) { const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % n], c = x0 * y1 - x1 * y0; A += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c; }
+  if (Math.abs(A) < 1e-6) return '';
+  cx /= 3 * A; cy /= 3 * A; const sg = A > 0 ? 1 : -1;
+  // offset each edge outward by pad, then meet neighbouring edges so the corners stay sharp
+  const lines = poly.map((a, i) => { const b = poly[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    const nx = sg * dy / l, ny = -sg * dx / l; return [[a[0] + nx * pad, a[1] + ny * pad], [dx, dy], [nx, ny]]; });
+  const pts = lines.map((L, i) => { const P = lines[(i + n - 1) % n], [p, r] = P, [q, s2] = L;
+    const den = r[0] * s2[1] - r[1] * s2[0];
+    if (Math.abs(den) < 1e-6 * Math.hypot(...r) * Math.hypot(...s2) + 1e-9) return q;
     const t = ((q[0] - p[0]) * s2[1] - (q[1] - p[1]) * s2[0]) / den; return [p[0] + r[0] * t, p[1] + r[1] * t]; });
-  const per = pts.reduce((a, p, i) => a + Math.hypot(pts[(i + 1) % 4][0] - p[0], pts[(i + 1) % 4][1] - p[1]), 0);
-  const start = Math.floor(rnd(1) * 4), out = [];
-  let k = 0, done = 0; const total = per * turns, step = 14;
-  for (let e = start; done < total; e++) {
-    const a = pts[e % 4], b = pts[(e + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, n = Math.max(1, Math.round(l / step));
-    for (let j = 0; j <= n && done <= total; j++, k++) {
-      const t = j / n, g = done / total;
-      // gentle wobble along the normal, and a slow drift so the second turn lands beside the first
-      const off = pad * (0.18 * Math.sin(k * 0.37 + seed) + 0.1 * Math.sin(k * 1.3 + seed * 2) + (g - 0.5) * 0.7);
-      out.push([a[0] + (b[0] - a[0]) * t + nx * off, a[1] + (b[1] - a[1]) * t + ny * off]);
-      if (j < n) done += l / n;
-    }
+  const edges = []; let per = 0;
+  pts.forEach((a, i) => { const b = pts[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); edges.push({ a, b, l, s: per, nx: lines[i][2][0], ny: lines[i][2][1] }); per += l; });
+  if (per < 1) return '';
+  // start: where a ray from the centroid, at an angle picked by the seed, crosses the outline
+  const ang = rnd(1) * Math.PI * 2, rx = Math.cos(ang), ry = Math.sin(ang);
+  let s0 = 0;
+  for (const e of edges) {
+    const ex = e.b[0] - e.a[0], ey = e.b[1] - e.a[1], den = rx * ey - ry * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((e.a[0] - cx) * ry - (e.a[1] - cy) * rx) / den, u = ((e.a[0] - cx) * ey - (e.a[1] - cy) * ex) / den;
+    if (t >= 0 && t <= 1 && u > 0) { s0 = e.s + t * e.l; break; }
+  }
+  const total = per * turns, step = 14, out = [];
+  const emit = (e, d, g) => { const t = e.l ? d / e.l : 0, k = g / step;
+    const off = pad * (0.18 * Math.sin(k * 0.37 + seed) + 0.1 * Math.sin(k * 1.3 + seed * 2) + (g / total - 0.5) * 0.7);
+    out.push([e.a[0] + (e.b[0] - e.a[0]) * t + e.nx * off, e.a[1] + (e.b[1] - e.a[1]) * t + e.ny * off]); };
+  // walk the outline from s0: evenly spaced points along each edge, plus both ends of every edge
+  let ei = edges.findIndex((e) => s0 >= e.s && s0 <= e.s + e.l); if (ei < 0) ei = 0;
+  let d = s0 - edges[ei].s, g = 0;
+  while (g < total) {
+    const e = edges[ei % n], left = Math.min(e.l - d, total - g);
+    emit(e, d, g);
+    const m = Math.max(1, Math.round(left / step));
+    for (let j = 1; j <= m; j++) emit(e, d + left * j / m, g + left * j / m);
+    g += left; d = 0; ei++;
   }
   return 'M' + out.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
 }
@@ -106,11 +125,11 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl, specEl }) {
   let boilT = null, boilK = 0, hovI = -1, hovOn = false;
   function drawHover() {
     if (hovI < 0) return;
-    const A = shelf.anchors(hovI); if (!A?.front) return;
+    const A = shelf.anchors(hovI); const shape = A?.outline || A?.front; if (!shape) return;
     const k = boilK % 3, j = (n) => Math.sin(hovI * 5.3 + k * 2.1 + n) * 1.4;
-    const shift = (dx, dy) => A.front.map(([x, y]) => [x + dx, y + dy]);
-    loop.setAttribute('d', squarePath(shift(j(1), j(2)), 6, hovI * 2.3 + 5 + k * 0.37, 1.14));
-    loop2.setAttribute('d', squarePath(shift(j(3), j(4)), 12, hovI * 3.1 + 11 + k * 0.53, 1.06));
+    const shift = (dx, dy) => shape.map(([x, y]) => [x + dx, y + dy]);
+    loop.setAttribute('d', outlinePath(shift(j(1), j(2)), 6, hovI * 2.3 + 5 + k * 0.37, 1.14));
+    loop2.setAttribute('d', outlinePath(shift(j(3), j(4)), 12, hovI * 3.1 + 11 + k * 0.53, 1.06));
   }
   function hover(i) {
     if (i === hovI && hovOn) return;

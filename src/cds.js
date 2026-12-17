@@ -518,6 +518,11 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
       rect, hull: hull2d(pts),
       // exact front outline of the case (top-left, top-right, bottom-right, bottom-left)
       front: [[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]].map(([x, y]) => { const q = toScreen(k.body, x, y, T / 2); return [q.x, q.y]; }),
+      // the case as it really stands on screen: front face plus the lid, whatever its swing (both glass
+      // faces, so the lid's edge counts when it tilts towards the viewer). Closed, this is the front quad.
+      outline: hull2d([[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]].map(([x, y]) => toScreen(k.body, x, y, T / 2))
+        .concat([-0.012, W - 0.012].flatMap((x) => [H / 2, -H / 2].flatMap((y) => [-0.007, 0.007].map((z) => toScreen(k.lid, x, y, z)))))
+        .map((q) => [q.x, q.y])),
       num: toScreen(k.lid, bx - 0.5, 0.57, 0.0),
       sticker: toScreen(k.lid, bx - 0.6 + 1.2 * 0.82, 0.6 - 1.2 * 0.55, 0.0),
       disc: toScreen(k.discG, 0.36, -0.32, 0.004),
