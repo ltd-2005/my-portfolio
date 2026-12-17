@@ -1,5 +1,5 @@
-// The project page that opens when a case flies away: title, a ruled spec sheet, the link,
-// and annotated screenshots. It grows out of the spot where the case was, like a disc.
+// The project page that opens from the shelf: title, a ruled spec sheet, the link, and annotated
+// screenshots. Opening it, moving to another project and going back all use the same full-screen swipe.
 import gsap from 'gsap';
 import { TIERS } from './data.js';
 import SIZES from './shot-sizes.json';
@@ -22,7 +22,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
   const wn = wipe.querySelector('.sleeve__wn'), wt = wipe.querySelector('.sleeve__wt');
   const num = root.querySelector('[data-num]');
   const dial = root.querySelector('.sleeve__dial');
-  let cur = 0, open = false, busy = false, origin = { x: innerWidth / 2, y: innerHeight / 2 }, io = null;
+  let cur = 0, open = false, busy = false, io = null;
 
   dial.innerHTML = items.map((c, i) => `<button type="button" data-go="${i}" aria-label="${pad(i + 1)}: ${esc(c.name)}">${pad(i + 1)}</button>`).join('');
 
@@ -153,23 +153,19 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
     gsap.delayedCall(1.1, () => { scrambleTo(n, n.textContent); scrambleTo(t, t.textContent, 60); });
   }
 
-  function go(i, dir) {
-    if (busy) return;
-    const n = items.length;
-    i = (i + n) % n;
-    if (i === cur && open) return;
-    // direction: +1 sweeps right to left (next), -1 left to right (previous)
-    dir = dir || ((i - cur + n) % n <= n / 2 ? 1 : -1);
-    busy = true; cur = i;
-    const swap = () => { render(i); onChange?.(i); history.replaceState(null, '', `#cd-${i + 1}`); };
+  // The swipe: a warm panel sweeps across carrying a label and a big title, `swap` runs while the
+  // screen is covered, then the panel carries on out the other side. dir +1 sweeps right to left
+  // (next, open), -1 left to right (previous, back).
+  function sweep(dir, label, title, swap, done) {
+    busy = true;
     if (reduce) {
-      gsap.timeline({ onComplete: () => { busy = false; } })
-        .to(body, { autoAlpha: 0, duration: 0.2 }).add(swap).to(body, { autoAlpha: 1, duration: 0.3 });
+      gsap.timeline({ onComplete: () => { busy = false; done?.(); } })
+        .to(root, { autoAlpha: 0, duration: 0.15 }).add(swap).to(root, { autoAlpha: () => (open ? 1 : 0), duration: 0.25 });
       return;
     }
     staticBurst();
-    wn.textContent = `Nº ${pad(i + 1)} / ${pad(n)}`; wt.textContent = items[i].name;
-    gsap.timeline({ onComplete: () => { busy = false; gsap.set(wipe, { visibility: 'hidden' }); gsap.set(page, { clearProps: 'transform' }); } })
+    wn.textContent = label; wt.textContent = title;
+    gsap.timeline({ onComplete: () => { busy = false; gsap.set(wipe, { visibility: 'hidden' }); gsap.set(page, { clearProps: 'transform' }); done?.(); } })
       .set(wipe, { visibility: 'visible', xPercent: 100 * dir })
       .set([wn, wt], { xPercent: 0, autoAlpha: 1 })
       .to(wipe, { xPercent: 0, duration: 0.62, ease: 'expo.inOut' }, 0)
@@ -181,30 +177,46 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
       .to([wn, wt], { x: -80 * dir, duration: 0.7, ease: 'expo.inOut' }, '<')
       .to(page, { xPercent: 0, duration: 0.7, ease: 'expo.inOut' }, '<');
   }
+  const label = (i) => `Nº ${pad(i + 1)} / ${pad(items.length)}`;
 
-  function show(i, at) {
-    open = true; busy = true; cur = i;
-    if (at) origin = at;
-    root.hidden = false; render(i); staticBurst();
-    document.documentElement.classList.add('is-sleeve');
-    const o = `${origin.x.toFixed(0)}px ${origin.y.toFixed(0)}px`;
-    gsap.timeline({ onComplete: () => { busy = false; page.style.clipPath = 'none'; body.focus({ preventScroll: true }); } })
-      .fromTo(page, { clipPath: `circle(0% at ${o})` }, { clipPath: `circle(150% at ${o})`, duration: reduce ? 0.01 : 1.0, ease: 'expo.inOut' });
-    history.replaceState(null, '', `#cd-${i + 1}`);
+  function go(i, dir) {
+    if (busy) return;
+    const n = items.length;
+    i = (i + n) % n;
+    if (i === cur && open) return;
+    dir = dir || ((i - cur + n) % n <= n / 2 ? 1 : -1);
+    cur = i;
+    sweep(dir, label(i), items[i].name, () => { render(i); onChange?.(i); history.replaceState(null, '', `#cd-${i + 1}`); });
   }
 
-  function hide(at) {
+  // open from the shelf: the swipe comes in over the shelf and leaves the project page behind it.
+  // `covered` runs once the shelf is hidden (the shelf can stop drawing then).
+  function show(i, covered) {
+    if (open || busy) return;
+    open = true; cur = i;
+    gsap.set(page, { autoAlpha: 0 });
+    gsap.set(root, { autoAlpha: 1 });
+    root.hidden = false;
+    sweep(1, label(i), items[i].name, () => {
+      render(i);
+      gsap.set(page, { autoAlpha: 1 });
+      document.documentElement.classList.add('is-sleeve');
+      history.replaceState(null, '', `#cd-${i + 1}`);
+      covered?.();
+    }, () => body.focus({ preventScroll: true }));
+  }
+
+  // back to the shelf: the same swipe in reverse, the shelf is waiting under it
+  function hide() {
     if (!open || busy) return;
-    busy = true; if (at) origin = at;
-    const o = `${origin.x.toFixed(0)}px ${origin.y.toFixed(0)}px`;
-    io?.disconnect(); staticBurst();
-    onClose?.(cur);
-    gsap.timeline({ onComplete: () => {
-        root.hidden = true; open = false; busy = false; body.innerHTML = '';
-        document.documentElement.classList.remove('is-sleeve');
-        history.replaceState(null, '', location.pathname + location.search);
-      } })
-      .fromTo(page, { clipPath: `circle(150% at ${o})` }, { clipPath: `circle(0% at ${o})`, duration: reduce ? 0.01 : 0.8, ease: 'expo.inOut' });
+    io?.disconnect();
+    sweep(-1, 'Back to the shelf', 'My works', () => {
+      open = false; body.innerHTML = '';
+      gsap.set(page, { autoAlpha: 0 });
+      document.documentElement.classList.remove('is-sleeve');
+      history.replaceState(null, '', location.pathname + location.search);
+      onClose?.(cur);
+    }, () => { root.hidden = true; gsap.set(page, { autoAlpha: 1 }); });
   }
 
   root.addEventListener('click', (e) => {
