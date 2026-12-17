@@ -3,7 +3,7 @@
 import gsap from 'gsap';
 import { TIERS } from './data.js';
 import { scrambleTo, scribblePath } from './callouts.js';
-import { richText, createMarquee, mouseParallax } from './fx.js';
+import { richText, createMarquee, mouseParallax, staticBurst } from './fx.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -165,6 +165,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
         .to(body, { autoAlpha: 0, duration: 0.2 }).add(swap).to(body, { autoAlpha: 1, duration: 0.3 });
       return;
     }
+    staticBurst();
     wn.textContent = `Nº ${pad(i + 1)} / ${pad(n)}`; wt.textContent = items[i].name;
     gsap.timeline({ onComplete: () => { busy = false; gsap.set(wipe, { visibility: 'hidden' }); gsap.set(page, { clearProps: 'transform' }); } })
       .set(wipe, { visibility: 'visible', xPercent: 100 * dir })
@@ -182,7 +183,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
   function show(i, at) {
     open = true; busy = true; cur = i;
     if (at) origin = at;
-    root.hidden = false; render(i);
+    root.hidden = false; render(i); staticBurst();
     document.documentElement.classList.add('is-sleeve');
     const o = `${origin.x.toFixed(0)}px ${origin.y.toFixed(0)}px`;
     gsap.timeline({ onComplete: () => { busy = false; page.style.clipPath = 'none'; body.focus({ preventScroll: true }); } })
@@ -194,7 +195,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
     if (!open || busy) return;
     busy = true; if (at) origin = at;
     const o = `${origin.x.toFixed(0)}px ${origin.y.toFixed(0)}px`;
-    io?.disconnect();
+    io?.disconnect(); staticBurst();
     onClose?.(cur);
     gsap.timeline({ onComplete: () => {
         root.hidden = true; open = false; busy = false; body.innerHTML = '';
