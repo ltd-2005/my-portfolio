@@ -90,7 +90,7 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(
 // the panel's paragraphs get screenshots set between their words; the fills then reveal the
 // pictures in reading order along with the letters
 $$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t));
-sprinkle([$('.statement__text'), ...$$('.principles__list .t'), $('.about__text')], INLINE_SHOTS);
+sprinkle([$('.statement__text'), $('.about__text')], INLINE_SHOTS);
 fillChars.forEach((chars, el) => fillChars.set(el, [...el.querySelectorAll('.fc, .ip')]));
 // two marquees in the panel: words only
 createMarquee($('[data-marquee="a"]'), MARQUEE.map((text) => ({ text })), { velocity: () => panelV });
