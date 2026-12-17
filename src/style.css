@@ -344,16 +344,14 @@ html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 
 .mq__sep { font-size: clamp(14px, 1.6vw, 24px); color: var(--hi, var(--warm)); padding: 0 .3em; }
 
 /* inline shots: screenshots sitting in the text line between words, each at its own ratio, never
-   cropped. Height is set in ems so it follows the paragraph's size (--h0 plus up to --hd more, by the
-   seeded --k), and capped on phones. No hover state, so the words around them never move. */
-.statement__text, .principles__list .t { --h0: 1.35em; --hd: .5em; }
-.about__text { --h0: 1.9em; --hd: .8em; }
-.ip { display: inline-block; vertical-align: middle; margin: .1em .06em; line-height: 0; }
-.ip img { display: block; height: calc(var(--h0) + var(--k, .5) * var(--hd)); width: auto; aspect-ratio: var(--ar);
-  border-radius: 8px; outline: 1px solid var(--line); outline-offset: -1px; background: var(--bg2); }
-@media (max-width: 640px) {
-  .ip img { height: min(calc(var(--h0) + var(--k, .5) * var(--hd)), 64px); border-radius: 6px; }
-}
+   cropped. Each one is exactly as tall as a capital letter of its paragraph (--cap, in ems, so it
+   scales with the font size) and stands on the baseline like a letter. That keeps it inside the
+   line box, so lines are spaced exactly as they would be without it. No vertical margin, no hover
+   state, so the words around them never move. */
+.statement__text, .principles__list .t, .about__text { --cap: .72em; }
+.ip { display: inline-block; vertical-align: baseline; margin: 0 .08em; line-height: 0; }
+.ip img { display: block; height: var(--cap); width: auto; aspect-ratio: var(--ar);
+  border-radius: max(2px, .1em); outline: 1px solid var(--line); outline-offset: -1px; background: var(--bg2); }
 
 /* halftone screen over photos: a fine dot pattern for a printed, lo-fi feel */
 .mq__pill::after, .work__screen::after, .pj__cover::after {
