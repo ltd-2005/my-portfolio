@@ -60,20 +60,15 @@ export const CHANNELS = [
 export const STATEMENT = 'I design and build websites that feel like _film_: reference-led, motion-rich, and _fast enough to forget they are heavy._';
 export const ABOUT = 'I design and build *motion-rich websites* from a reference, a brief and a lot of measuring. Every site here started as a study of something great and ended as its own thing, _tuned until it scrolls like glass_ on a laptop and a phone.';
 
-// screenshots set inline between the words of the panel's paragraphs, each at its own ratio
+// landscape screenshots set inline between the words of the statement and About paragraphs (none
+// in How I work, no portrait or square ones: Đạt, 2026-12-17), each at its own ratio
 // (rw x rh is the source size; the files are 300px tall, about 2x their largest display height)
 export const INLINE_SHOTS = [
   { src: 'inline/keep-it-rolling.webp', rw: 2075, rh: 1373 },
   { src: 'inline/pavilion-still-water.webp', rw: 1244, rh: 889 },
-  { src: 'inline/one-light.webp', rw: 787, rh: 934 },
-  { src: 'inline/vorgesprach.webp', rw: 691, rh: 677 },
   { src: 'inline/tuned-by-ear.webp', rw: 1121, rh: 952 },
-  { src: 'inline/elbtonwerk-029.webp', rw: 1195, rh: 1391 },
   { src: 'inline/brick-studio.webp', rw: 1454, rh: 981 },
-  { src: 'inline/bread-table.webp', rw: 866, rh: 1058 },
-  { src: 'inline/stairwell.webp', rw: 766, rh: 906 },
   { src: 'inline/salt-pans.webp', rw: 693, rh: 418 },
-  { src: 'inline/cranes.webp', rw: 689, rh: 924 },
   { src: 'inline/dusk-house.webp', rw: 1867, rh: 1324 },
 ];
 
