@@ -229,7 +229,7 @@ $$('.nav a[href^="#"], .menu a[href^="#"]').forEach((a) => a.addEventListener('c
 }));
 
 // ---------- the one nav button: Work, About and Contact in a small drop-down list ----------
-const menuBtn = $('[data-menu-btn]'), menuEl = $('#menu'), menuLabel = $('[data-menu-label]');
+const menuBtn = $('[data-menu-btn]'), menuEl = $('#menu');
 const menuLinks = $$('.menu a');
 const menuIsOpen = () => !menuEl.hidden;
 function placeMenu() {
@@ -237,17 +237,16 @@ function placeMenu() {
   const x = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2));
   menuEl.style.left = `${x}px`; menuEl.style.top = `${r.bottom + 10}px`;
 }
-function setMenuLabel(t) { menuLabel.firstChild.textContent = t; menuLabel.dataset.t = t; }
 function openMenu(focusFirst) {
   menuEl.hidden = false; placeMenu();
-  menuBtn.setAttribute('aria-expanded', 'true'); setMenuLabel('Close');
+  menuBtn.setAttribute('aria-expanded', 'true');
   gsap.fromTo(menuEl, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0.01 : 0.38, ease: 'expo.out' });
   gsap.fromTo(menuEl.querySelectorAll('li'), { opacity: 0 }, { opacity: 1, duration: reduce ? 0.01 : 0.3, stagger: 0.04, ease: 'power2.out' });
   if (focusFirst) (menuEl.querySelector('a[aria-current]') || menuLinks[0]).focus();
 }
 function closeMenu(refocus) {
   if (!menuIsOpen()) return;
-  menuBtn.setAttribute('aria-expanded', 'false'); setMenuLabel('Menu');
+  menuBtn.setAttribute('aria-expanded', 'false');
   gsap.killTweensOf(menuEl);
   gsap.to(menuEl, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0.01 : 0.22, ease: 'power2.in', onComplete: () => { menuEl.hidden = true; } });
   if (refocus) menuBtn.focus();
