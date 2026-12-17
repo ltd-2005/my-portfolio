@@ -6,7 +6,7 @@ import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
-import { grain, richText, createMarquee, kinetic, mouseParallax } from './fx.js';
+import { grain, staticOverlay, richText, createMarquee, kinetic, mouseParallax } from './fx.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
 grain();
@@ -138,6 +138,7 @@ const sleeve = createSleeve({
 
 // the texture bake starts now, in a worker, while the three.js chunk downloads
 const tier = pickTier(), baked = startBake(tier.level);
+staticOverlay(tier.level);
 async function bootShelf() {
   try {
     const { createShelf } = await import('./cds.js');

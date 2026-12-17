@@ -352,3 +352,21 @@ html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 
 .pj__gonote b { color: var(--warm); font-weight: inherit; }
 @media (prefers-reduced-motion: reduce) { .pj__arrow path { stroke-dashoffset: 0; } .pj__go.is-in .pj__arrow--l, .pj__go.is-in .pj__arrow--r { animation: none; } }
 .pj__mq { grid-column: 1 / -1; margin-top: 30px; margin-inline: calc(var(--m) * -1); }
+
+/* ---------- retro static: grain + scanlines + a slow roll bar, over everything, never in the way ---------- */
+.static { --static-k: 1; position: fixed; inset: 0; z-index: 99; pointer-events: none; overflow: hidden; contain: strict; }
+.static__grain { position: absolute; inset: -160px; background: var(--static) repeat; opacity: calc(.075 * var(--static-k)); will-change: transform; animation: static-jump .66s steps(1) infinite, static-flicker 3.1s steps(1) infinite; }
+.static__lines { position: absolute; inset: 0; opacity: var(--static-k); background: repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, transparent 1px 3px); }
+.static__roll { position: absolute; left: 0; right: 0; top: 0; height: 22vh; opacity: var(--static-k); background: linear-gradient(transparent, rgba(237,233,227,.028) 45%, rgba(237,233,227,.045) 52%, transparent); will-change: transform; animation: static-roll 9s linear infinite; }
+.static.is-burst .static__grain { animation: static-jump .66s steps(1) infinite, static-burst .5s steps(5) 1; }
+.static.is-still .static__grain, .static.is-still .static__roll { animation: none; }
+@keyframes static-jump {
+  0% { transform: translate3d(0, 0, 0); } 12.5% { transform: translate3d(-37px, 61px, 0); }
+  25% { transform: translate3d(83px, -22px, 0); } 37.5% { transform: translate3d(-118px, -97px, 0); }
+  50% { transform: translate3d(19px, 131px, 0); } 62.5% { transform: translate3d(104px, 44px, 0); }
+  75% { transform: translate3d(-71px, -140px, 0); } 87.5% { transform: translate3d(56px, -76px, 0); }
+}
+@keyframes static-flicker { 0%, 100% { opacity: calc(.075 * var(--static-k)); } 41% { opacity: calc(.095 * var(--static-k)); } 44% { opacity: calc(.06 * var(--static-k)); } 78% { opacity: calc(.088 * var(--static-k)); } }
+@keyframes static-burst { 0% { opacity: .22; } 40% { opacity: .16; } 100% { opacity: calc(.075 * var(--static-k)); } }
+@keyframes static-roll { from { transform: translate3d(0, -25vh, 0); } to { transform: translate3d(0, 105vh, 0); } }
+@media print { .static { display: none; } }
