@@ -173,15 +173,22 @@ function sharedParts(maps) {
   // top. The reflection layer sees its own dark studio (glassStudio) with a few sharp light strips
   // off to the sides and above, so the lid shows crisp streaks that slide as the cases move, while
   // straight on it stays dark and the cover art reads through it.
-  const clear = new THREE.MeshPhysicalMaterial({ color: 0x0c1112, roughness: 0.05, metalness: 0, specularIntensity: 0, transparent: true, opacity: 0, depthWrite: false });
-  clear.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
-      `#include <dithering_fragment>
-       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-       gl_FragColor.a = clamp(fr * 0.5, 0.0, 0.75);`);
-  };
+  // Both lid layers are UNLIT (Đạt, 2026-12-17: the plastic covers must not be affected by lighting
+  // at all): the tint is a fixed colour whose alpha thickens only at grazing angles, with no light,
+  // environment or tone mapping in it, so no light position, theme or tilt changes how it looks.
+  const clear = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { uTint: { value: new THREE.Color(0x0c1112) } },
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uTint; varying vec3 vN; varying vec3 vV;
+      void main(){ float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
+        gl_FragColor = vec4(uTint, clamp(fr * 0.5, 0.0, 0.75));
+        #include <colorspace_fragment>
+      }`,
+  });
   const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.035, roughnessMap: maps.scratchRough, metalness: 0, ior: 1.52,
-    specularIntensity: 1, envMapIntensity: 1, depthWrite: false, transparent: true, ...ADD });
+    specularIntensity: 1, envMapIntensity: 1, depthWrite: false, transparent: true, toneMapped: false, ...ADD });
   // glints only, never a veil: anything below a threshold is cut to black (the faint tails of
   // the studio lines and the dim sky would otherwise add a grey haze over the whole cover), what is
   // left is capped low so a glint brightens the print without bleaching it, and the fresnel rim
@@ -191,7 +198,8 @@ function sharedParts(maps) {
     // otherwise leave a sharp hot spot on the glass
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
       `#include <lights_fragment_end>
-       reflectedLight.directSpecular = vec3(0.0);`);
+       reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
+       reflectedLight.indirectDiffuse = vec3(0.0);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
        float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 6.0);
@@ -244,8 +252,8 @@ function buildCase(parts, c, i, n, coverSize) {
   const lidMesh = new THREE.Mesh(geo.lid, parts.clear); lidMesh.position.x = W / 2 - 0.012; lidMesh.renderOrder = 2; lid.add(lidMesh);
   const lidShine = new THREE.Mesh(geo.lid, parts.shine); lidShine.position.copy(lidMesh.position); lidShine.renderOrder = 3; lid.add(lidShine);
   const bookletMats = [parts.paper, parts.paper, parts.paper, parts.paper,
-    new THREE.MeshPhysicalMaterial({ map: cover.tex, roughness: 0.78, roughnessMap: parts.maps.paperRough, normalMap: parts.maps.paperNormal, normalScale: new THREE.Vector2(0.18, 0.18),
-      envMapIntensity: 0.6, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x2a2622) }), parts.ink];
+    // the cover art is unlit too: its true print colours, whatever the lights, theme or tilt
+    new THREE.MeshBasicMaterial({ map: cover.tex, toneMapped: false }), parts.ink];
   const booklet = new THREE.Mesh(geo.booklet, bookletMats);
   booklet.position.set(W - 0.012 - 0.028 - 0.6, 0, -0.011); booklet.castShadow = true; booklet.receiveShadow = true; lid.add(booklet);
   for (const y of [0.36, -0.36]) {
