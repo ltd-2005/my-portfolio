@@ -138,9 +138,10 @@ function canvasTex(w, h) {
 }
 
 // ---------- a dark studio for the glass lids to reflect ----------
-// Emissive strips, none of them straight in front of the cases (a frontal light leaves a hot spot
-// on the lid): two slim diagonal bars well up and left of centre, a tall softbox to the upper left (the key's side), a long strip overhead, a thin
-// cool strip to the right and a faint wide panel behind the camera for a whisper of sheen.
+// Only thin emissive lines on black, none of them straight in front of the cases (a frontal light
+// leaves a hot spot on the lid) and nothing broad: a wide or soft source reflects as a milky veil
+// across the whole cover as soon as the case tilts. Two slim diagonal bars up and left, a hairline
+// softbox edge to the upper left, a hairline overhead, a thin cool line to the right and a floor line.
 function glassStudio(renderer, look, size) {
   const sc = new THREE.Scene(); sc.background = new THREE.Color(0x000000);
   const strip = (w, h, rgb, k, pos, at, roll = 0) => {
@@ -148,17 +149,16 @@ function glassStudio(renderer, look, size) {
     m.material.color.setRGB(rgb[0] * k, rgb[1] * k, rgb[2] * k); m.position.set(...pos); m.lookAt(...at); m.rotateZ(roll); sc.add(m);
   };
   const warm = look === 'light' ? [1, 0.97, 0.92] : [1, 0.9, 0.78], cool = [0.8, 0.88, 1];
-  strip(0.7, 7, warm, 6, [-4.2, 2.2, 3.2], [0, 0, 0]);       // tall softbox, upper left
+  strip(0.1, 7, warm, 6, [-4.2, 2.2, 3.2], [0, 0, 0]);        // hairline softbox edge, upper left
   // two slim diagonal bars up and to the left of straight on: the classic double glint that
-  // crosses a corner of a jewel case, thin enough to leave the print readable
-  strip(0.22, 9, [1, 1, 1], 2.6, [-2.4, 2.2, 7.4], [0, 0, 0], 0.62);
-  strip(0.08, 9, [1, 1, 1], 2.2, [-3.1, 2.6, 7.0], [0, 0, 0], 0.62);
-  strip(7, 0.5, [1, 1, 1], 4.5, [0.5, 4.4, 1.2], [0, 0, 0]);   // long strip overhead
-  strip(0.35, 6, cool, 3.5, [4.4, 0.6, 1.6], [0, 0, 0]);      // thin cool strip, right
-  strip(12, 5, [1, 1, 1], look === 'light' ? 0.16 : 0.07, [0, 0.5, 9], [0, 0, 0]); // faint wide panel behind the camera
-  strip(14, 0.08, [1, 1, 1], 2.2, [0, -1.6, 4], [0, 0, 0]);   // a thin floor-line glint along the lower edge
+  // crosses a corner of a jewel case
+  strip(0.1, 9, [1, 1, 1], 3, [-2.4, 2.2, 7.4], [0, 0, 0], 0.62);
+  strip(0.04, 9, [1, 1, 1], 3, [-3.1, 2.6, 7.0], [0, 0, 0], 0.62);
+  strip(7, 0.08, [1, 1, 1], 5, [0.5, 4.4, 1.2], [0, 0, 0]);   // hairline overhead
+  strip(0.08, 6, cool, 4, [4.4, 0.6, 1.6], [0, 0, 0]);       // thin cool line, right
+  strip(14, 0.05, [1, 1, 1], 2.5, [0, -1.6, 4], [0, 0, 0]);   // a thin floor-line glint along the lower edge
   const pm = new THREE.PMREMGenerator(renderer);
-  const tex = pm.fromScene(sc, 0.012, 0.1, 100, { size }).texture; pm.dispose();
+  const tex = pm.fromScene(sc, 0, 0.1, 100, { size }).texture; pm.dispose();
   sc.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   return tex;
 }
@@ -173,23 +173,26 @@ function sharedParts(maps) {
   // top. The reflection layer sees its own dark studio (glassStudio) with a few sharp light strips
   // off to the sides and above, so the lid shows crisp streaks that slide as the cases move, while
   // straight on it stays dark and the cover art reads through it.
-  const clear = new THREE.MeshPhysicalMaterial({ color: 0x0c1112, roughness: 0.05, metalness: 0, specularIntensity: 0.2, transparent: true, opacity: 0.025, depthWrite: false });
+  const clear = new THREE.MeshPhysicalMaterial({ color: 0x0c1112, roughness: 0.05, metalness: 0, specularIntensity: 0, transparent: true, opacity: 0, depthWrite: false });
   clear.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
        float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-       gl_FragColor.a = clamp(gl_FragColor.a + fr * 0.5, 0.0, 0.75);`);
+       gl_FragColor.a = clamp(fr * 0.5, 0.0, 0.75);`);
   };
   const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.035, roughnessMap: maps.scratchRough, metalness: 0, ior: 1.52,
     specularIntensity: 1, envMapIntensity: 1, depthWrite: false, transparent: true, ...ADD });
-  // a gentle shoulder instead of a hard clip: streaks get bright and crisp but top out below
-  // white, so they glint across the print without washing it away; plus a thin fresnel rim
+  // glints only, never a veil: anything below a threshold is cut to black (the faint tails of
+  // the studio lines and the dim sky would otherwise add a grey haze over the whole cover), what is
+  // left is capped low so a glint brightens the print without bleaching it, and the fresnel rim
+  // lights only the grazing edges
   shine.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
-       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 5.0);
-       vec3 c = gl_FragColor.rgb + vec3(0.55, 0.6, 0.66) * fr * 0.35;
-       gl_FragColor.rgb = c / (1.0 + c * 1.6) * 1.25;`);
+       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 6.0);
+       vec3 g = max(gl_FragColor.rgb - 0.06, 0.0);
+       g = g / (1.0 + g * 4.0) * 0.9;
+       gl_FragColor.rgb = g + vec3(0.55, 0.6, 0.66) * fr * 0.3;`);
   };
   const silver = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd2, roughness: 0.3, roughnessMap: maps.grooveRough, metalness: 1,
     iridescence: 0.9, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620 });
