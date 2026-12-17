@@ -187,6 +187,11 @@ function sharedParts(maps) {
   // left is capped low so a glint brightens the print without bleaching it, and the fresnel rim
   // lights only the grazing edges
   shine.onBeforeCompile = (sh) => {
+    // the lid reflects only its glass studio: direct lights (the front fill above all) would
+    // otherwise leave a sharp hot spot on the glass
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+       reflectedLight.directSpecular = vec3(0.0);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
       `#include <dithering_fragment>
        float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 6.0);
@@ -334,23 +339,27 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
   const look = new THREE.Vector3();
 
-  // light: a generous warm key from the upper left, a cool rim, low fill
+  // light: the warm key sits BEHIND the shelf, up and to the left, so it rims the tops and left
+  // edges of the cases and throws their shadows forward toward the viewer. The covers face away
+  // from it, so a soft frontal fill (diffuse only: the lid shine ignores direct lights, see
+  // sharedParts) keeps the art readable without any hot spot, plus a cool rim from the back right.
   const hemi = new THREE.HemisphereLight(0x3a3430, 0x0b0a09, 0.4); scene.add(hemi);
   const key = new THREE.SpotLight(0xffb46b, 125, 24, 0.5, 0.75, 1.5);
-  key.position.set(-5.6, 5.4, 4.0); key.target.position.set(-0.7, -0.4, 0);
+  key.position.set(-4.4, 5.6, -5.2); key.target.position.set(0.2, -0.6, 0.8);
   key.castShadow = true; key.shadow.mapSize.set(tier.shadow, tier.shadow);
   key.shadow.bias = -0.0003; key.shadow.normalBias = 0.015; key.shadow.camera.near = 2; key.shadow.camera.far = 16;
   scene.add(key, key.target);
   const rim = new THREE.DirectionalLight(0x8fa9e8, 0.9); rim.position.set(4, 2.5, -3); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xfff1e0, 1.4); fill.position.set(-2.5, 1.8, 8); scene.add(fill);
 
   const FLOOR_Y = -0.98;
   const tx = texturesFrom(await (baked || null), tier.level);
-  const ray = makeRay(key.position.clone(), new THREE.Vector3(-0.8, FLOOR_Y, 0.3), 2.4); scene.add(ray);
+  const ray = makeRay(key.position.clone(), new THREE.Vector3(-0.4, FLOOR_Y, -0.6), 2.4); scene.add(ray);
 
   let motes = null;
   if (tier.motes) {
     const m = tier.motes, pos = new Float32Array(m * 3), seed = new Float32Array(m);
-    const end = new THREE.Vector3(-0.8, FLOOR_Y, 0.3);
+    const end = new THREE.Vector3(-0.4, FLOOR_Y, -0.6);
     for (let k = 0; k < m; k++) {
       const t = Math.random(); const p = key.position.clone().lerp(end, t); const r = 0.1 + t * 1.8;
       pos[k * 3] = p.x + (Math.random() - 0.5) * r; pos[k * 3 + 1] = p.y + (Math.random() - 0.5) * r * 0.6; pos[k * 3 + 2] = p.z + (Math.random() - 0.5) * r;
@@ -385,8 +394,8 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   // light: a soft warm sky fill, a paler key, a gentle blue rim, no visible beam or motes
   // (additive glow vanishes on paper), and warm brown floor shadows at lower strength
   const THEMES = {
-    dark: { hemi: [0x3a3430, 0x0b0a09, 0.4], env: 0.32, key: [0xffb46b, 125], rim: [0x8fa9e8, 0.9], beam: 1, blob: [0x000000, 1], exp: 1.0, glass: 1 },
-    light: { hemi: [0xfff3e2, 0x8c7f6e, 1.5], env: 0.75, key: [0xffe3c4, 105], rim: [0xb8c8f0, 0.55], beam: 0, blob: [0x3a2a18, 0.62], exp: 1.05, glass: 0.85 },
+    dark: { hemi: [0x3a3430, 0x0b0a09, 0.4], env: 0.32, key: [0xffb46b, 170], rim: [0x8fa9e8, 0.9], fill: [0xffe8d0, 0.95], beam: 1, blob: [0x000000, 1], exp: 1.0, glass: 1 },
+    light: { hemi: [0xfff3e2, 0x8c7f6e, 1.5], env: 0.75, key: [0xffe3c4, 130], rim: [0xb8c8f0, 0.55], fill: [0xfff4e6, 1.3], beam: 0, blob: [0x3a2a18, 0.62], exp: 1.05, glass: 0.85 },
   };
   const glass = {};
   let look3 = THEMES[theme] || THEMES.dark;
@@ -396,6 +405,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     scene.environmentIntensity = look3.env;
     key.color.setHex(look3.key[0]); key.intensity = look3.key[1];
     rim.color.setHex(look3.rim[0]); rim.intensity = look3.rim[1];
+    fill.color.setHex(look3.fill[0]); fill.intensity = look3.fill[1];
     renderer.toneMappingExposure = look3.exp;
     ray.visible = look3.beam > 0; if (motes) motes.visible = look3.beam > 0;
     shadowBlobs.forEach((m) => m.material.color.setHex(look3.blob[0]));
@@ -457,7 +467,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     if (s.out > 0.01) k.discG.rotation.z -= 0.02 * s.out;
     const blob = shadowBlobs[k.i];
     blob.visible = g.visible && s.s > 0.5;
-    blob.position.x = x; blob.position.z = g.position.z + 0.1; blob.scale.setScalar(sc);
+    blob.position.x = x + 0.12 * sc; blob.position.z = g.position.z + 0.45; blob.scale.setScalar(sc);
     const lift = gy + (b.position.y + 1.02 - H / 2) * sc + 0.4 * (1 - s.s);
     blob.material.opacity = Math.max(0, 0.8 - lift * 0.5) * st.intro * look3.blob[1];
   }
