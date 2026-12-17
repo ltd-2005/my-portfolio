@@ -146,3 +146,33 @@ export function mouseParallax(root) {
     root.querySelectorAll('[data-depth]').forEach((el) => { const d = +el.dataset.depth, o = get(el); o.x(-nx * d); o.y(-ny * d); });
   }, { passive: true });
 }
+
+// ---------- fps: a small frames-per-second reading in the bottom-right corner ----------
+// One rAF loop keeps an exponential average of frame times (so one slow frame doesn't spike it)
+// and writes the text only twice a second. Blends by difference, so it reads on both themes.
+// Pauses while the tab is hidden; ?fps=0 turns it off.
+export function fpsCounter() {
+  if (new URLSearchParams(location.search).get('fps') === '0') return;
+  const el = document.createElement('div');
+  el.className = 'fps';
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<span class="fps__n">--</span> FPS';
+  document.body.append(el);
+  const n = el.firstChild;
+  let last = 0, avg = 1000 / 60, shown = '', next = 0, raf = 0;
+  const tick = (t) => {
+    if (last) { const dt = Math.min(t - last, 1000); avg += (dt - avg) * 0.08; }
+    last = t;
+    if (t >= next) {
+      next = t + 500;
+      const v = String(Math.round(1000 / avg));
+      if (v !== shown) { shown = v; n.textContent = v; }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+    else if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+  });
+}
