@@ -142,25 +142,33 @@ function canvasTex(w, h) {
 // leaves a hot spot on the lid) and nothing broad: a wide or soft source reflects as a milky veil
 // across the whole cover as soon as the case tilts. Two slim diagonal bars up and left, a hairline
 // softbox edge to the upper left, a hairline overhead, a thin cool line to the right and a floor line.
-function glassStudio(renderer, look, size) {
-  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x000000);
-  const strip = (w, h, rgb, k, pos, at, roll = 0) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-    m.material.color.setRGB(rgb[0] * k, rgb[1] * k, rgb[2] * k); m.position.set(...pos); m.lookAt(...at); m.rotateZ(roll); sc.add(m);
-  };
+// The strips are not baked into an environment map any more: a hairline only a texel or two wide in
+// a cube map came out stair-stepped on the lid (Đạt, 2026-12-17: "the glare line looks really
+// jagged"). Instead the shine shader ray-traces the reflected view ray against these rectangles,
+// with edges antialiased per pixel, so a glint stays smooth at any zoom, tilt or pixel ratio.
+const STRIPS = 6;
+function glassStudio(look) {
   const warm = look === 'light' ? [1, 0.97, 0.92] : [1, 0.9, 0.78], cool = [0.8, 0.88, 1];
-  strip(0.1, 7, warm, 6, [-4.2, 2.2, 3.2], [0, 0, 0]);        // hairline softbox edge, upper left
-  // two slim diagonal bars up and to the left of straight on: the classic double glint that
-  // crosses a corner of a jewel case
-  strip(0.1, 9, [1, 1, 1], 3, [-2.4, 2.2, 7.4], [0, 0, 0], 0.62);
-  strip(0.04, 9, [1, 1, 1], 3, [-3.1, 2.6, 7.0], [0, 0, 0], 0.62);
-  strip(7, 0.08, [1, 1, 1], 5, [0.5, 4.4, 1.2], [0, 0, 0]);   // hairline overhead
-  strip(0.08, 6, cool, 4, [4.4, 0.6, 1.6], [0, 0, 0]);       // thin cool line, right
-  strip(14, 0.05, [1, 1, 1], 2.5, [0, -1.6, 4], [0, 0, 0]);   // a thin floor-line glint along the lower edge
-  const pm = new THREE.PMREMGenerator(renderer);
-  const tex = pm.fromScene(sc, 0, 0.1, 100, { size }).texture; pm.dispose();
-  sc.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-  return tex;
+  const list = [
+    [0.1, 7, warm, 6, [-4.2, 2.2, 3.2], 0],          // hairline softbox edge, upper left
+    // two slim diagonal bars up and to the left of straight on: the classic double glint that
+    // crosses a corner of a jewel case
+    [0.1, 9, [1, 1, 1], 3, [-2.4, 2.2, 7.4], 0.62],
+    [0.04, 9, [1, 1, 1], 3, [-3.1, 2.6, 7.0], 0.62],
+    [7, 0.08, [1, 1, 1], 5, [0.5, 4.4, 1.2], 0],     // hairline overhead
+    [0.08, 6, cool, 4, [4.4, 0.6, 1.6], 0],         // thin cool line, right
+    [14, 0.05, [1, 1, 1], 2.5, [0, -1.6, 4], 0],     // a thin floor-line glint along the lower edge
+  ];
+  const o = new THREE.Object3D(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+  const out = { c: [], ax: [], ay: [], col: [] };
+  for (const [w, h, rgb, k, pos, roll] of list) {
+    o.position.set(...pos); o.rotation.set(0, 0, 0); o.lookAt(0, 0, 0); o.rotateZ(roll); o.updateMatrix();
+    o.matrix.extractBasis(x, y, z);
+    out.c.push(o.position.clone());
+    out.ax.push(new THREE.Vector4(x.x, x.y, x.z, w / 2)); out.ay.push(new THREE.Vector4(y.x, y.y, y.z, h / 2));
+    out.col.push(new THREE.Color(rgb[0] * k, rgb[1] * k, rgb[2] * k));
+  }
+  return out;
 }
 
 // ---------- shared materials and geometry ----------
@@ -187,26 +195,57 @@ function sharedParts(maps) {
         #include <colorspace_fragment>
       }`,
   });
-  const shine = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.035, roughnessMap: maps.scratchRough, metalness: 0, ior: 1.52,
-    specularIntensity: 1, envMapIntensity: 1, depthWrite: false, transparent: true, toneMapped: false, ...ADD });
-  // glints only, never a veil: anything below a threshold is cut to black (the faint tails of
-  // the studio lines and the dim sky would otherwise add a grey haze over the whole cover), what is
-  // left is capped low so a glint brightens the print without bleaching it, and the fresnel rim
-  // lights only the grazing edges
-  shine.onBeforeCompile = (sh) => {
-    // the lid reflects only its glass studio: direct lights (the front fill above all) would
-    // otherwise leave a sharp hot spot on the glass
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
-      `#include <lights_fragment_end>
-       reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
-       reflectedLight.indirectDiffuse = vec3(0.0);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
-      `#include <dithering_fragment>
-       float fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 6.0);
-       vec3 g = max(gl_FragColor.rgb - 0.06, 0.0);
-       g = g / (1.0 + g * 4.0) * 0.9;
-       gl_FragColor.rgb = g + vec3(0.55, 0.6, 0.66) * fr * 0.3;`);
-  };
+  // the reflection layer: glass (ior 1.52, Schlick fresnel) reflecting only the strips of its studio,
+  // traced analytically (see glassStudio). Unlit: no light, environment or tone mapping touches it.
+  // Glints only, never a veil: anything below a threshold is cut to black, what is left is capped
+  // low so a glint brightens the print without bleaching it, and the fresnel rim lights only the
+  // grazing edges.
+  const shine = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, ...ADD,
+    uniforms: {
+      uK: { value: 1 },
+      uC: { value: Array.from({ length: STRIPS }, () => new THREE.Vector3()) },
+      uAx: { value: Array.from({ length: STRIPS }, () => new THREE.Vector4()) },
+      uAy: { value: Array.from({ length: STRIPS }, () => new THREE.Vector4()) },
+      uCol: { value: Array.from({ length: STRIPS }, () => new THREE.Color()) },
+    },
+    vertexShader: `varying vec3 vWN; varying vec3 vWP; varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vec4 mv = viewMatrix * wp;
+        vWP = wp.xyz; vWN = mat3(modelMatrix) * normal; vN = normalMatrix * normal; vV = -mv.xyz;
+        gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `#define STRIPS ${STRIPS}
+      uniform float uK; uniform vec3 uC[STRIPS]; uniform vec4 uAx[STRIPS]; uniform vec4 uAy[STRIPS]; uniform vec3 uCol[STRIPS];
+      varying vec3 vWN; varying vec3 vWP; varying vec3 vN; varying vec3 vV;
+      // coverage of a strip across one axis: 1 inside, 0 outside, with an edge one screen pixel soft
+      // (fwidth) plus a hair of blur that stands in for the glass's slight roughness
+      // (a box filter, so a strip thinner than a pixel fades instead of breaking into dashes)
+      float band(float d, float hw, float t){
+        float s = max(fwidth(d), 0.004 * t);
+        return clamp((d + hw) / s + 0.5, 0.0, 1.0) - clamp((d - hw) / s + 0.5, 0.0, 1.0);
+      }
+      void main(){
+        vec3 V = normalize(cameraPosition - vWP); vec3 N = normalize(vWN);
+        if (dot(N, V) < 0.0) N = -N;
+        vec3 R = reflect(-V, N);
+        vec3 L = vec3(0.0);
+        for (int i = 0; i < STRIPS; i++) {
+          vec3 n = cross(uAx[i].xyz, uAy[i].xyz);
+          float dn = dot(R, n);
+          float t = dot(uC[i], n) / (abs(dn) < 1e-4 ? 1e-4 : dn);
+          vec3 q = R * t - uC[i];
+          float hit = step(0.0, t);
+          L += uCol[i] * hit * band(dot(q, uAx[i].xyz), uAx[i].w, t) * band(dot(q, uAy[i].xyz), uAy[i].w, t);
+        }
+        float nv = clamp(dot(N, V), 0.0, 1.0);
+        float F = 0.0426 + 0.9574 * pow(1.0 - nv, 5.0);
+        gl_FragColor = vec4(L * F * uK, 1.0);
+        #include <colorspace_fragment>
+        float fr = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 6.0);
+        vec3 g = max(gl_FragColor.rgb - 0.06, 0.0);
+        g = g / (1.0 + g * 4.0) * 0.9;
+        gl_FragColor = vec4(g + vec3(0.55, 0.6, 0.66) * fr * 0.3, 1.0);
+      }`,
+  });
   const silver = new THREE.MeshPhysicalMaterial({ color: 0xc9ccd2, roughness: 0.3, roughnessMap: maps.grooveRough, metalness: 1,
     iridescence: 0.9, iridescenceIOR: 1.6, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 620 });
   const paper = new THREE.MeshStandardMaterial({ color: 0xd8d2c8, roughness: 0.9, roughnessMap: maps.paperRough, normalMap: maps.paperNormal, normalScale: new THREE.Vector2(0.4, 0.4) });
@@ -418,8 +457,9 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     ray.visible = look3.beam > 0; if (motes) motes.visible = look3.beam > 0;
     shadowBlobs.forEach((m) => m.material.color.setHex(look3.blob[0]));
     const g = THEMES[name] ? name : 'dark';
-    glass[g] ||= glassStudio(renderer, g, tier.level >= 2 ? 512 : 256);
-    parts.shine.envMap = glass[g]; parts.shine.envMapIntensity = look3.glass; parts.shine.needsUpdate = true;
+    glass[g] ||= glassStudio(g);
+    const u = parts.shine.uniforms; u.uK.value = look3.glass;
+    for (let i = 0; i < STRIPS; i++) { u.uC.value[i].copy(glass[g].c[i]); u.uAx.value[i].copy(glass[g].ax[i]); u.uAy.value[i].copy(glass[g].ay[i]); u.uCol.value[i].copy(glass[g].col[i]); }
   }
   applyTheme(theme);
 
