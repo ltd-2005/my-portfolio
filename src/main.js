@@ -1,12 +1,12 @@
 import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, MARQUEE, MARQUEE2, PRINCIPLES, CREDITS } from './data.js';
+import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, INLINE_SHOTS, MARQUEE, MARQUEE2, PRINCIPLES } from './data.js';
 import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
-import { grain, staticOverlay, fpsCounter, richText, createMarquee, kinetic, mouseParallax } from './fx.js';
+import { grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
 grain();
@@ -83,16 +83,18 @@ $('[data-hero-front]').textContent = PROFILE.heroFront;
 const fillChars = new Map();
 fillChars.set($('.statement__text'), richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' }));
 fillChars.set($('.about__text'), richText($('.about__text'), ABOUT, { chars: true, cls: 'fc' }));
-$('[data-credit]').textContent = CREDITS;
 $('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k">${esc(p.k)}</span></li>`).join('');
 $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(TIERS[t])}</li>` + CHANNELS.map((c, i) => c.tier !== t ? '' :
   `<li><button type="button" data-watch="${i}"><span>Nº ${pad(i + 1)}</span><span>${esc(c.name)}</span><span>${esc(c.kind)}</span></button></li>`).join('')).join('');
-// two marquees in the panel: words mixed with photo pills cut from the sites' own screenshots
-const pills = CHANNELS.map((c) => ({ src: c.shots[0].replace('.webp', '-sm.webp') }));
-const mix = (words, off) => words.flatMap((w, k) => (k % 2 ? [{ text: w }, pills[(k + off) % pills.length]] : [{ text: w }]));
-createMarquee($('[data-marquee="a"]'), mix(MARQUEE, 0), { velocity: () => panelV });
-createMarquee($('[data-marquee="b"]'), mix(MARQUEE2, 5), { dir: 1, speed: 0.035, velocity: () => panelV });
+// the panel's paragraphs get screenshots set between their words; the fills then reveal the
+// pictures in reading order along with the letters
+$$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t));
+sprinkle([$('.statement__text'), ...$$('.principles__list .t'), $('.about__text')], INLINE_SHOTS);
+fillChars.forEach((chars, el) => fillChars.set(el, [...el.querySelectorAll('.fc, .ip')]));
+// two marquees in the panel: words only
+createMarquee($('[data-marquee="a"]'), MARQUEE.map((text) => ({ text })), { velocity: () => panelV });
+createMarquee($('[data-marquee="b"]'), MARQUEE2.map((text) => ({ text })), { dir: 1, speed: 0.035, velocity: () => panelV });
 
 if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse. Tap a case to open.';
 
@@ -348,12 +350,6 @@ if (!reduce) {
   ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%',
     onToggle: (st) => gsap.to(moreEl, { ...(st.isActive ? night : paper), duration: 0.9, ease: 'power2.inOut', overwrite: 'auto' }) });
 
-  // end of page: everything but the wordmark slides to its nearest edge
-  const exits = $$('[data-exit]');
-  gsap.timeline({ scrollTrigger: { trigger: '.foot', start: 'top 70%', end: 'bottom bottom', scrub: true } })
-    .to(exits, { x: (i, el) => (el.dataset.exit === 'left' ? -innerWidth * 0.6 : el.dataset.exit === 'right' ? innerWidth * 0.6 : 0),
-      y: (i, el) => (el.dataset.exit === 'bottom' ? 160 : 0), autoAlpha: 0, ease: 'power2.in', stagger: 0.04 }, 0.5)
-    .from('.foot__mark', { yPercent: 40, ease: 'none' }, 0);
 }
 
 kinetic($('.contact__big .m > span'));
