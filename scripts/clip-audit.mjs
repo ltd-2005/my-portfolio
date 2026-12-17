@@ -31,7 +31,7 @@ const audit = (label) => p.evaluate((label) => {
 const out = [];
 out.push(...await audit('hero'));
 await p.click('[data-more-open]'); await p.waitForTimeout(2500);
-for (const id of ['#work', '#about', '#contact']) { await p.evaluate((id) => window.__lenis.scrollTo(id, { immediate: true, offset: -60 }), id); await p.waitForTimeout(2500); out.push(...await audit('panel ' + id)); }
-await p.evaluate(() => window.__lenis.scrollTo(99999, { immediate: true })); await p.waitForTimeout(2500); out.push(...await audit('panel end'));
+for (const id of ['#work', '#about', '#contact']) { await p.evaluate((id) => { const s = document.querySelector('.more__scroll'); s.scrollTop += document.querySelector(id).getBoundingClientRect().top - s.getBoundingClientRect().top - 60; }, id); await p.waitForTimeout(2500); out.push(...await audit('panel ' + id)); }
+await p.evaluate(() => document.querySelector('.more__scroll').scrollTop = 99999); await p.waitForTimeout(2500); out.push(...await audit('panel end'));
 console.log(out.length ? out.join('\n') : 'no clipped text');
 await b.close();
