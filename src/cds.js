@@ -281,7 +281,7 @@ function makeRay(from, to, radius) {
 }
 
 // ---------- the shelf ----------
-export async function createShelf({ canvas, items, tier, baked, onReady, onFocus, onSettle, onPick, onHover }) {
+export async function createShelf({ canvas, items, tier, baked, theme = 'dark', onReady, onFocus, onSettle, onPick, onHover }) {
   const n = items.length;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(tier.dpr);
@@ -300,7 +300,7 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
   const look = new THREE.Vector3();
 
   // light: a generous warm key from the upper left, a cool rim, low fill
-  scene.add(new THREE.HemisphereLight(0x3a3430, 0x0b0a09, 0.4));
+  const hemi = new THREE.HemisphereLight(0x3a3430, 0x0b0a09, 0.4); scene.add(hemi);
   const key = new THREE.SpotLight(0xffb46b, 125, 24, 0.5, 0.75, 1.5);
   key.position.set(-5.6, 5.4, 4.0); key.target.position.set(-0.7, -0.4, 0);
   key.castShadow = true; key.shadow.mapSize.set(tier.shadow, tier.shadow);
@@ -345,6 +345,26 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.9), new THREE.MeshBasicMaterial({ map: radialTexture('rgba(0,0,0,0.7)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.y = FLOOR_Y + 0.002; scene.add(m); return m;
   });
+
+  // ---------- themes: the dark scene is the original look; light is daylight on paper ----------
+  // light: a soft warm sky fill, a paler key, a gentle blue rim, no visible beam or motes
+  // (additive glow vanishes on paper), and warm brown floor shadows at lower strength
+  const THEMES = {
+    dark: { hemi: [0x3a3430, 0x0b0a09, 0.4], env: 0.32, key: [0xffb46b, 125], rim: [0x8fa9e8, 0.9], beam: 1, blob: [0x000000, 1], exp: 1.0 },
+    light: { hemi: [0xfff3e2, 0x8c7f6e, 1.5], env: 0.75, key: [0xffe3c4, 105], rim: [0xb8c8f0, 0.55], beam: 0, blob: [0x3a2a18, 0.62], exp: 1.05 },
+  };
+  let look3 = THEMES[theme] || THEMES.dark;
+  function applyTheme(name) {
+    look3 = THEMES[name] || THEMES.dark;
+    hemi.color.setHex(look3.hemi[0]); hemi.groundColor.setHex(look3.hemi[1]); hemi.intensity = look3.hemi[2];
+    scene.environmentIntensity = look3.env;
+    key.color.setHex(look3.key[0]); key.intensity = look3.key[1];
+    rim.color.setHex(look3.rim[0]); rim.intensity = look3.rim[1];
+    renderer.toneMappingExposure = look3.exp;
+    ray.visible = look3.beam > 0; if (motes) motes.visible = look3.beam > 0;
+    shadowBlobs.forEach((m) => m.material.color.setHex(look3.blob[0]));
+  }
+  applyTheme(theme);
 
   // ---------- layout ----------
   const st = { f: 0, beam: 0, spread: 1, bob: 1, intro: 0 };
@@ -400,7 +420,7 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
     blob.visible = g.visible && s.s > 0.5;
     blob.position.x = x; blob.position.z = g.position.z + 0.1; blob.scale.setScalar(sc);
     const lift = gy + (b.position.y + 1.02 - H / 2) * sc + 0.4 * (1 - s.s);
-    blob.material.opacity = Math.max(0, 0.8 - lift * 0.5) * st.intro;
+    blob.material.opacity = Math.max(0, 0.8 - lift * 0.5) * st.intro * look3.blob[1];
   }
 
   // ---------- loop (paused when off screen) ----------
@@ -613,6 +633,7 @@ export async function createShelf({ canvas, items, tier, baked, onReady, onFocus
     get index() { return cur; }, get locked() { return locked; }, get narrow() { return narrow; },
     onFrame(fn) { frameHooks.add(fn); return () => frameHooks.delete(fn); },
     pause() { running = false; }, resume() { running = true; },
+    setTheme(name) { applyTheme(name); cases.forEach((k) => place(k, gsap.ticker.time)); camera.lookAt(look); renderer.render(scene, camera); },
     debug: { st, camera, scene, renderer, cases },
   };
 }

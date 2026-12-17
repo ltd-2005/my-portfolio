@@ -11,6 +11,26 @@ import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
 grain();
 
+// ---------- theme: light by default (set before paint in index.html), dark is the original night scene ----------
+const html = document.documentElement;
+const themeBtn = document.querySelector('[data-theme-toggle]');
+function paintThemeBtn() {
+  const next = html.dataset.theme === 'light' ? 'Dark' : 'Light';
+  themeBtn.querySelector('[data-theme-label]').textContent = next;
+  themeBtn.querySelector('.theme__t').dataset.t = next;
+  themeBtn.setAttribute('aria-label', `Switch to ${next.toLowerCase()} mode`);
+}
+paintThemeBtn();
+let fadeT;
+themeBtn.addEventListener('click', () => {
+  const t = html.dataset.theme === 'light' ? 'dark' : 'light';
+  html.classList.add('theme-fade'); clearTimeout(fadeT); fadeT = setTimeout(() => html.classList.remove('theme-fade'), 600);
+  html.dataset.theme = t;
+  try { localStorage.setItem('theme', t); } catch (e) { /* private mode: the choice lasts this visit */ }
+  paintThemeBtn();
+  shelf?.setTheme?.(t);
+});
+
 gsap.registerPlugin(ScrollTrigger);
 gsap.config({ force3D: 'auto' });
 const $ = (s, r = document) => r.querySelector(s);
@@ -144,7 +164,7 @@ async function bootShelf() {
   try {
     const { createShelf } = await import('./cds.js');
     shelf = await createShelf({
-      canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, onReady: heroReady,
+      canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, theme: html.dataset.theme, onReady: heroReady,
       onFocus: (i) => { callouts?.hide(); setSpec(i); },
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
