@@ -336,9 +336,15 @@ html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 
 .mq__track { display: flex; align-items: center; width: max-content; will-change: transform; }
 .mq__track > * { flex: none; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
 .mq__word { position: relative; display: block; font: 500 clamp(34px, 5.6vw, 88px)/1.15 var(--text); letter-spacing: -.03em; text-transform: uppercase; padding: .12em .3em; }
-.mq__r { display: block; transition: opacity .16s; }
-.mq__b { position: absolute; left: 50%; top: .12em; transform: translateX(-50%); font-weight: 700; color: var(--hi, var(--warm)); white-space: nowrap; opacity: 0; transition: opacity .16s; }
-.mq__word.is-on .mq__r { opacity: 0; } .mq__word.is-on .mq__b { opacity: 1; }
+/* .mq__r holds the word's width in layout and is never painted; .mq__b draws the word on top,
+   centred over it, and its weight eases 500 -> 700 on hover (variable font, so every frame is a
+   real in-between weight). It is out of flow, so the swell grows from the centre and never moves
+   or reflows the track; the neighbours' push uses the same duration and curve. */
+.mq__r { display: block; visibility: hidden; }
+.mq__b { position: absolute; inset: .12em 0 auto 0; display: flex; justify-content: center; white-space: nowrap; font-weight: 500;
+  transition: font-weight .45s cubic-bezier(.22, 1, .36, 1), color .3s ease-out; }
+.mq__word.is-on .mq__b { font-weight: 700; color: var(--hi, var(--warm)); }
+.mq__probe { position: absolute; visibility: hidden; white-space: nowrap; font-weight: 700; }
 .mq__pill { position: relative; display: block; width: clamp(80px, 9vw, 150px); aspect-ratio: 2.3; border-radius: 999px; overflow: hidden; margin: 0 .4em; background: var(--bg2); }
 .mq__pill img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(.2) contrast(1.05); }
 .mq__sep { font-size: clamp(14px, 1.6vw, 24px); color: var(--hi, var(--warm)); padding: 0 .3em; }
