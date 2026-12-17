@@ -1,4 +1,4 @@
-// menu-shots: the one nav button (closed, hover, open by click and keyboard, scroll spy) and the hero focal button
+// menu-shots: the one nav button ("Work list, about & contact"; closed, hover, open by click and keyboard, scroll spy) and the hero focal button
 // node scripts/menu-shots.mjs <url> <outprefix> [w] [h] [theme]
 import { chromium } from 'playwright';
 const [url, out, w = 1440, h = 900, theme = 'light'] = process.argv.slice(2);
