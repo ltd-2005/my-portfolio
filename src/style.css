@@ -385,3 +385,8 @@ html[data-theme='light'] .hero__nown { color: var(--warm); }
 /* the switch: a short cross-fade of colours, nothing moves */
 html.theme-fade, html.theme-fade body, html.theme-fade .hero__vignette, html.theme-fade .sleeve__page { transition: background-color .5s ease, color .5s ease !important; }
 html[data-theme='light'] .nav__close { color: #3692be; }
+
+/* the retro static overlay (when present) is eased to half strength and follows the theme */
+html .static { --static-k: .5; }
+html[data-theme='light'] .static__lines { background: repeating-linear-gradient(0deg, rgba(22,19,15,.05) 0 1px, transparent 1px 3px); }
+html[data-theme='light'] .static__roll { background: linear-gradient(transparent, rgba(22,19,15,.02) 45%, rgba(22,19,15,.032) 52%, transparent); }
