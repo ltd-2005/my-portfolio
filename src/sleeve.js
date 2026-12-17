@@ -2,6 +2,7 @@
 // and annotated screenshots. It grows out of the spot where the case was, like a disc.
 import gsap from 'gsap';
 import { TIERS } from './data.js';
+import SIZES from './shot-sizes.json';
 import { scrambleTo, scribblePath } from './callouts.js';
 import { richText, createMarquee, mouseParallax, staticBurst } from './fx.js';
 
@@ -27,16 +28,17 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
 
   function shotsHTML(c) {
     const spans = ['full', 'half', 'half'];
-    return c.shots.map((src, k) => `<figure class="shot shot--${spans[k % spans.length]}" data-fig>
-      <div class="shot__frame"><div class="shot__clip">
-        <img src="${esc(src)}" srcset="${esc(src.replace('.webp', '-sm.webp'))} 720w, ${esc(src)} 1372w"
-          sizes="${k ? '(max-width: 640px) 100vw, 50vw' : '100vw'}" width="1372" height="858"
+    // each frame takes its screenshot's exact pixel shape up front, so nothing is cropped or letterboxed
+    return c.shots.map((src, k) => { const [w, h] = SIZES[src] || [1372, 887]; return `<figure class="shot shot--${spans[k % spans.length]}" data-fig>
+      <div class="shot__frame" style="aspect-ratio: ${w} / ${h}"><div class="shot__clip">
+        <img src="${esc(src)}" srcset="${esc(src.replace('.webp', '-sm.webp'))} 720w, ${esc(src)} ${w}w"
+          sizes="${k ? '(max-width: 640px) 100vw, 50vw' : '100vw'}" width="${w}" height="${h}"
           alt="${esc(c.name)}, screenshot ${k + 1}" decoding="async" ${k ? 'loading="lazy"' : ''}></div>
         <i class="x x--tl"></i><i class="x x--tr"></i><i class="x x--bl"></i><i class="x x--br"></i>
       </div>
       <figcaption class="fig"><svg class="fig__svg" aria-hidden="true"><path pathLength="1" d=""/><circle r="3.5"/></svg>
         <span class="fig__n">Fig. ${pad(k + 1)}</span><span class="fig__t">${esc(FIG[k] || 'Detail')}</span></figcaption>
-    </figure>`).join('');
+    </figure>`; }).join('');
   }
 
   function render(i) {

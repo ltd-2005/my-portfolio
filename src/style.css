@@ -245,7 +245,7 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 .shot--full { grid-column: 1 / -1; }
 .shot--half { grid-column: span calc(var(--cols) / 2); }
 @media (max-width: 640px) { .shot--half { grid-column: 1 / -1; } }
-.shot__frame { position: relative; aspect-ratio: 1372 / 858; background: var(--bg2); }
+.shot__frame { position: relative; aspect-ratio: 1372 / 887; background: var(--bg2); }
 .shot__clip { position: absolute; inset: 0; overflow: hidden; border-radius: 3px; }
 /* the frame takes the screenshot's own shape, so the whole screenshot shows, uncropped */
 .shot__frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
