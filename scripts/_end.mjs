@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const [out, w, h, theme] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: +w, height: +h } });
+await p.addInitScript((t) => localStorage.setItem('theme', t), theme);
+p.on('pageerror', (e) => console.log('pageerror:', e.message));
+await p.goto('http://localhost:4173/?quality=0&static=0'); await p.waitForTimeout(9000);
+await p.click('[data-more-open]'); await p.waitForTimeout(2500);
+await p.click('.nav a[href="#contact"]'); await p.waitForTimeout(3500);
+await p.screenshot({ path: `${out}-end.png` });
+console.log(await p.evaluate(() => { const s = document.querySelector('.more__scroll'); return { top: s.scrollTop, max: s.scrollHeight - s.clientHeight, cur: document.querySelector('.nav [aria-current]')?.getAttribute('href'), hash: location.hash }; }));
+await b.close();

@@ -38,7 +38,7 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-transform: inherit; letter-spacing: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.mono, .nav, .hero__role, .hero__hint, .work__list, .principles__list .k, .contact__links, .foot {
+.mono, .nav, .hero__role, .hero__hint, .work__list, .principles__list .k, .contact__links {
   font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
 }
 .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--g); padding-inline: var(--m); }
@@ -158,18 +158,13 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 @media (max-width: 1024px) { .about__text { grid-column: 1 / -1; } }
 
 /* contact */
-.contact { padding-block: 18vh 12vh; row-gap: 36px; }
+.contact { padding-block: 18vh 14vh; row-gap: 36px; }
 .contact__big { grid-column: 1 / -1; font-weight: 500; font-size: clamp(64px, 14vw, 230px); letter-spacing: -.055em; line-height: .9; transition: color .16s; justify-self: start; }
 .contact__big:hover { color: var(--hi, var(--warm)); }
 .contact__links { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 28px; }
 .contact__links a { transition: color .16s; } .contact__links a:hover { color: var(--hi, var(--warm)); }
 
 /* footer + end-of-page exit */
-.foot { position: relative; padding-block: 40px 0; row-gap: 20px; color: var(--ink66); overflow: hidden; border-top: 1px solid var(--line); }
-.foot p { margin: 0; }
-.foot__a { grid-column: 1 / span 3; } .foot__b { grid-column: 4 / span 6; text-align: center; } .foot__c { grid-column: 10 / -1; text-align: right; }
-.foot__mark { grid-column: 1 / -1; font-family: var(--sans); font-weight: 500; text-transform: uppercase; color: var(--ink); font-size: 34vw; letter-spacing: -.07em; line-height: .78; text-align: center; padding-top: .06em; padding-bottom: .16em; }
-@media (max-width: 1024px) { .foot__a, .foot__b, .foot__c { grid-column: 1 / -1; text-align: left; } }
 
 /* ---------- callouts around the focused case ---------- */
 .callouts { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
@@ -301,13 +296,12 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 @media (max-width: 640px) { .nav__links a { display: none; } .is-more .nav__links a { display: inline-grid; } .is-more .nav__close { font-size: 0; } .is-more .nav__close::after { content: '✕'; font-size: 14px; } }
 
 /* ---------- display face for every headline (font pairing set on <html data-font>) ---------- */
-.hero__title, .h2, .statement__text, .marquee__item, .work__label, .principles__list .t, .contact__big, .foot__mark, .pj__title, .pj__nn, .pj__blurb {
+.hero__title, .h2, .statement__text, .marquee__item, .work__label, .principles__list .t, .contact__big, .pj__title, .pj__nn, .pj__blurb {
   font-family: var(--display); font-weight: var(--dw); letter-spacing: var(--dls);
 }
 .marquee__item:nth-child(even) { font-family: var(--text); font-weight: 500; letter-spacing: -.03em; }
 .pj__blurb { letter-spacing: 0; }
-.foot__mark { font-size: 17vw; }
-html[data-font='1'] .hero__title, html[data-font='1'] .pj__title, html[data-font='1'] .foot__mark { line-height: .86; }
+html[data-font='1'] .hero__title, html[data-font='1'] .pj__title { line-height: .86; }
 
 /* themed cursor: cream arrow, matching hand over anything clickable (and the 3D cases) */
 html.has-cursor, html.has-cursor * { cursor: url('./assets/cursor-arrow.svg') 4 3, auto; }
@@ -348,6 +342,18 @@ html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 
 .mq__pill { position: relative; display: block; width: clamp(80px, 9vw, 150px); aspect-ratio: 2.3; border-radius: 999px; overflow: hidden; margin: 0 .4em; background: var(--bg2); }
 .mq__pill img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(.2) contrast(1.05); }
 .mq__sep { font-size: clamp(14px, 1.6vw, 24px); color: var(--hi, var(--warm)); padding: 0 .3em; }
+
+/* inline shots: screenshots sitting in the text line between words, each at its own ratio, never
+   cropped. Height is set in ems so it follows the paragraph's size (--h0 plus up to --hd more, by the
+   seeded --k), and capped on phones. No hover state, so the words around them never move. */
+.statement__text, .principles__list .t { --h0: 1.35em; --hd: .5em; }
+.about__text { --h0: 1.9em; --hd: .8em; }
+.ip { display: inline-block; vertical-align: middle; margin: .1em .06em; line-height: 0; }
+.ip img { display: block; height: calc(var(--h0) + var(--k, .5) * var(--hd)); width: auto; aspect-ratio: var(--ar);
+  border-radius: 8px; outline: 1px solid var(--line); outline-offset: -1px; background: var(--bg2); }
+@media (max-width: 640px) {
+  .ip img { height: min(calc(var(--h0) + var(--k, .5) * var(--hd)), 64px); border-radius: 6px; }
+}
 
 /* halftone screen over photos: a fine dot pattern for a printed, lo-fi feel */
 .mq__pill::after, .work__screen::after, .pj__cover::after {

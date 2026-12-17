@@ -77,6 +77,44 @@ export function richText(el, text, { chars = false, cls = 'c' } = {}) {
   return out;
 }
 
+// ---------- inline shots: screenshots set between the words of a few paragraphs, each at its own
+// ratio. Seeded, so every visit puts the same picture between the same two words. Each paragraph
+// gets at least one, the rest go by word count, and within a paragraph they are spread over equal
+// stretches of text (never before the first word, never two side by side).
+export function sprinkle(paras, shots, seed = 11) {
+  let a = seed >>> 0;
+  const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pool = shots.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const words = paras.map((el) => [...el.querySelectorAll(':scope > .w')]);
+  const cap = words.map((w) => Math.max(1, Math.floor((w.length - 1) / 4)));
+  const count = paras.map(() => 1);
+  const total = words.reduce((s, w) => s + w.length, 0);
+  let left = pool.length - paras.length;
+  while (left > 0) {
+    // the paragraph furthest below its fair share (by word count) and not yet full takes the next one
+    let best = -1, gap = -Infinity;
+    words.forEach((w, i) => { const g = (w.length / total) * pool.length - count[i]; if (count[i] < cap[i] && g > gap) { gap = g; best = i; } });
+    if (best < 0) break;
+    count[best]++; left--;
+  }
+  let n = 0;
+  paras.forEach((el, p) => {
+    const w = words[p], k = count[p], span = (w.length - 1) / k;
+    for (let j = 0; j < k && n < pool.length; j++, n++) {
+      const at = 1 + Math.floor(span * j + span * (0.2 + rnd() * 0.6));
+      const s = pool[n];
+      const wrap = document.createElement('span');
+      wrap.className = 'ip';
+      wrap.setAttribute('aria-hidden', 'true');
+      wrap.style.cssText = `--ar:${s.rw}/${s.rh};--k:${rnd().toFixed(2)}`;
+      wrap.innerHTML = `<img src="${esc(s.src)}" alt="" width="${s.rw}" height="${s.rh}" loading="lazy" decoding="async">`;
+      el.insertBefore(wrap, w[Math.min(at, w.length - 1)]);
+      el.insertBefore(document.createTextNode(' '), w[Math.min(at, w.length - 1)]);
+    }
+  });
+}
+
 // ---------- marquee: words mixed with photo pills. Hover eases a word up to bold and warm; its
 // neighbours slide aside to keep their distance. Width never changes in layout (the painted copy
 // is an overlay whose weight animates, and the shift is a transform), so the loop never jumps.
