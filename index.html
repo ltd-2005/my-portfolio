@@ -27,7 +27,7 @@
 <meta name="twitter:image" content="https://ltd-2005.github.io/my-portfolio/og.jpg?v=1">
 <meta name="twitter:image:alt" content="MY WORKS in a large serif on warm paper, with five CD cases fanned out showing website covers.">
 <script>
-  // font pairing: ?font=1 (Instrument Serif + Instrument Sans), 2 (Geist), 3 (Bricolage Grotesque + Inter Tight)
+  // font pairing: ?font=1 (Instrument Serif + Archivo), 2 (Geist), 3 (Bricolage Grotesque + Inter Tight)
   (function () { var f = new URLSearchParams(location.search).get('font'); document.documentElement.dataset.font = /^[123]$/.test(f || '') ? f : '1'; })();
   // theme: light by default, the dark scene on request; the choice is remembered
   (function () { var t = null; try { t = localStorage.getItem('theme'); } catch (e) {} document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; })();
@@ -63,7 +63,6 @@
         <div><dt>Place</dt><dd data-spec="place"></dd></div>
       </dl>
       <button type="button" class="btn-lg" data-more-open><span class="btn__roll"><span class="btn__in" data-t="Work list, about &amp; contact ＋">Work list, about &amp; contact ＋</span></span></button>
-      <p class="hero__hint">Scroll or ← → to browse. Click a case to open.</p>
     </div>
   </section>
 
