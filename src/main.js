@@ -96,7 +96,6 @@ fillChars.forEach((chars, el) => fillChars.set(el, [...el.querySelectorAll('.fc,
 createMarquee($('[data-marquee="a"]'), MARQUEE.map((text) => ({ text })), { velocity: () => panelV });
 createMarquee($('[data-marquee="b"]'), MARQUEE2.map((text) => ({ text })), { dir: 1, speed: 0.035, velocity: () => panelV });
 
-if (matchMedia('(pointer: coarse)').matches) $('.hero__hint').textContent = 'Swipe to browse. Tap a case to open.';
 
 // ---------- clock ----------
 function tick() {
