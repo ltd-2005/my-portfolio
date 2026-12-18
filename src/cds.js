@@ -535,8 +535,29 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     camera.lookAt(look);
     renderer.render(scene, camera);
     frameHooks.forEach((fn) => fn());
+    watch(time);
   }
   gsap.ticker.add(frame);
+
+  // frame-time watcher: if the shelf keeps drawing slower than ~28 fps, step the pixel ratio down by a
+  // fifth (floor 0.75) so a weak GPU recovers by itself. Never steps up again, and is off with ?quality=.
+  const pinned = new URLSearchParams(location.search).has('quality');
+  let wN = 0, wSum = 0, wSkip = 150, wDpr = tier.dpr, wLast = 0;
+  function watch(time) {
+    const dt = time - wLast; wLast = time;
+    if (pinned || wDpr <= 0.75) return;
+    if (dt > 0.6) { wN = wSum = 0; wSkip = 30; return; }    // a pause or a resume, not steady load
+    if (wSkip > 0) { wSkip--; return; }                      // let the intro and first compile settle
+    wSum += dt; wN++;
+    if (wN < 60) return;
+    const avg = wSum / wN; wN = wSum = 0;
+    if (avg > 0.036) {
+      wDpr = Math.max(0.75, +(wDpr * 0.8).toFixed(2));
+      renderer.setPixelRatio(wDpr);
+      if (motes) motes.material.uniforms.uPx.value = wDpr;
+      wSkip = 60;
+    }
+  }
 
   // ---------- projection helpers for the callouts and the page reveal ----------
   const v = new THREE.Vector3();
