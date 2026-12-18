@@ -1,7 +1,7 @@
 // Đạt's Daybook scrolling, ported from the Daybook app (React) to plain JS for this site:
 // the smooth wheel glide, section jumps on the app's one curve, and a scroll spy.
-// The hero shelf keeps its own rule (one case per wheel notch, in main.js); this glide only
-// moves real scrollers: the work/about/contact panel and the project page.
+// The shelf is moved by drag, the arrow keys and its buttons, so the wheel always scrolls the page; this glide only
+// moves real scrollers: the page itself and the project page.
 // Never add CSS `scroll-behavior: smooth`: it fights both the glide and the jumps.
 
 /** One dial for how fast everything moves. 1 = original pace; 1.5 = 50% faster. */
@@ -144,10 +144,12 @@ function ease(x) {
 }
 
 /** Where `scroller` has to be for `el` to sit `offset` px below its top (null or 0 = the very top). */
+const isRoot = (s) => s === document.scrollingElement || s === document.documentElement;
+const boxTop = (s) => (isRoot(s) ? 0 : s.getBoundingClientRect().top);
 export function sectionTop(scroller, el, offset = 0) {
   const max = scroller.scrollHeight - scroller.clientHeight;
   if (!el) return 0;
-  const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - offset;
+  const top = el.getBoundingClientRect().top - boxTop(scroller) + scroller.scrollTop - offset;
   return Math.max(0, Math.min(max, top));
 }
 
@@ -202,8 +204,7 @@ export function scrollSpy(scroller, sections, { top = 0, onChange }) {
     let id;
     if (jumping) id = jumping.id || null;
     else {
-      const box = scroller.getBoundingClientRect();
-      const line = box.top + top + (scroller.clientHeight - top) * 0.35; // 35% down the visible area
+      const line = boxTop(scroller) + top + (scroller.clientHeight - top) * 0.35; // 35% down the visible area
       const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
       id = null;
       for (const el of sections) if (el.getBoundingClientRect().top <= line) id = el.id;
@@ -214,8 +215,8 @@ export function scrollSpy(scroller, sections, { top = 0, onChange }) {
   };
   const on = () => { if (!raf) raf = requestAnimationFrame(spy); };
   const ro = new ResizeObserver(on);
-  ro.observe(scroller.firstElementChild || scroller);
-  scroller.addEventListener('scroll', on, { passive: true });
+  ro.observe(isRoot(scroller) ? document.body : scroller.firstElementChild || scroller);
+  (isRoot(scroller) ? window : scroller).addEventListener('scroll', on, { passive: true });
   addEventListener('resize', on);
   addEventListener('daybook:jumped', on);
   return { refresh: () => { current = undefined; spy(); } };

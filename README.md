@@ -2,13 +2,13 @@
 
 # Đạt, works
 
-This is my design portfolio. It opens on a shelf of CD jewel cases rising out of the dark, one for every website I've built. The case in front opens its lid and slides its disc out, and hand-drawn notes point at the details: the catalogue number, the live-site sticker, the disc, the spine. Click the case and it spins off into the dark, and the project's page opens where it stood, with screenshots and a button to the real site.
+This is my design portfolio. It is one page. It opens on a short about, and further down a shelf of CD jewel cases rises out of the dark, one for every website I've built. The case in front opens its lid and slides its disc out, and hand-drawn notes point at the details: the catalogue number, the live-site sticker, the disc, the spine. Click the case and it spins off into the dark, and the project's page opens where it stood, with screenshots and a button to the real site.
 
-Twelve sites sit on the shelf, in three groups. Hillside Garage, Valcourt and Blumeberg are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht and Rincón 74 come next, then Halvard Studio, Hollowmere, Lampblack and Seien. The page is only the shelf. The full work list, a short about section and contact details sit in a panel that opens from the button under the shelf, or from Work, About and Contact in the top bar.
+Twelve sites sit on the shelf, in three groups. Hillside Garage, Valcourt and Blumeberg are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht and Rincón 74 come next, then Halvard Studio, Hollowmere, Lampblack and Seien. Below the shelf come the full work list, how I work and contact details. About, Shelf and Contact in the top bar scroll to each part.
 
 ## Browsing
 
-The shelf loops, so it never runs out. Scroll the mouse wheel, use the arrow keys, drag or swipe, or click a case to move along it, and press Enter or click the front case to open it. On a project page the arrow keys move to the next or previous site and Esc puts the case back. Each project has its own link (`#cd-3`, for example), so you can send someone straight to one.
+The shelf loops, so it never runs out. Use the arrow keys, the Prev and Next buttons, drag or swipe sideways, or click a case to move along it (the wheel scrolls the page), and press Enter or click the front case to open it. On a project page the arrow keys move to the next or previous site and Esc puts the case back. Each project has its own link (`#cd-3`, for example), so you can send someone straight to one.
 
 The 3D scene picks a quality level for your device. You can override it with `?quality=0` (lightest) up to `?quality=3` (sharpest shadows and full resolution).
 

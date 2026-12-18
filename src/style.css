@@ -26,8 +26,8 @@ html[data-font='3'] { --display: 'Bricolage Grotesque Variable', system-ui, sans
 @media (max-width: 640px) { :root { --cols: 4; --g: 14px; } }
 
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 html { background: var(--bg); }
+html.is-sleeve { overflow: hidden; }
 body {
   margin: 0; color: var(--ink); font: 400 16px/1.5 var(--sans); overflow-x: clip;
   background: var(--grain) repeat, repeating-linear-gradient(90deg, transparent 0 3px, var(--stripe) 3px 4px), radial-gradient(140% 100% at 30% 20%, var(--glow), var(--bg) 70%);
@@ -92,7 +92,8 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 .hero__back { left: calc(var(--m) - .06em); top: 11svh; z-index: 0; color: var(--ink); }
 .hero__front { right: calc(var(--m) - .06em); bottom: 9svh; z-index: 3; color: var(--ink); }
 .hero__canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; }
-.hero__vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 90% at 45% 45%, transparent 45%, var(--vig) 100%); }
+.hero__vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 90% at 45% 45%, transparent 45%, var(--vig) 100%);
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
 .hero__foot { position: absolute; z-index: 5; left: var(--m); bottom: 4.5svh; display: grid; gap: 14px; justify-items: start; }
 .hero__role { margin: 0; color: var(--ink66); line-height: 1.7; }
 /* the spec sheet sits low, to the right of the controls, below the front case */
@@ -115,8 +116,8 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 .btn--off { background: transparent; color: var(--ink40); border: 1px solid var(--line); cursor: default; }
 
 /* statement */
-.statement { padding-block: 22vh 16vh; }
-.statement__text { grid-column: 3 / -1; margin: 0; font-weight: 500; font-size: clamp(30px, 4.6vw, 72px); line-height: 1.02; letter-spacing: -.035em; text-transform: uppercase; }
+.statement { min-height: 100svh; align-content: center; padding-block: 14vh 10vh; }
+.statement__text { grid-column: 2 / -1; margin: 0; font-weight: 500; font-size: clamp(32px, 6.2vw, 108px); line-height: 1; letter-spacing: -.035em; text-transform: uppercase; }
 @media (max-width: 1024px) { .statement__text { grid-column: 1 / -1; } }
 [data-fill] .w { white-space: nowrap; }
 
@@ -155,7 +156,7 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 @media (max-width: 640px) { .principles__list .t, .principles__list .k { grid-column: 2 / -1; } }
 
 /* about */
-.about { padding-block: 14vh; row-gap: 40px; }
+.about { padding-block: 8vh 16vh; row-gap: 40px; }
 .about__title { grid-column: 1 / -1; }
 .about__text { grid-column: 5 / -1; margin: 0; font-weight: 500; font-size: clamp(22px, 2.6vw, 38px); line-height: 1.15; letter-spacing: -.02em; }
 @media (max-width: 1024px) { .about__text { grid-column: 1 / -1; } }
@@ -195,6 +196,7 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 .btn-lg:hover .btn__in, .btn-lg:focus-visible .btn__in { transform: translateY(-50%); }
 @media (max-width: 640px) { .btn-lg { height: 50px; padding: 0 18px; font-size: 13px; letter-spacing: .1em; } }
 .hero__canvas { touch-action: pan-y; cursor: grab; }
+.hero__ctl { display: flex; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 640px) { .spec > div:nth-child(n+3) { display: none; } }
 
 /* ---------- the project page (opens where the case was) ---------- */
@@ -285,20 +287,13 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 
-/* ---------- everything below the hero lives in this panel ---------- */
-.more { position: fixed; inset: 0; z-index: 30; clip-path: inset(100% 0 0 0); color: var(--ink);
+/* ---------- the one page: About first, then the shelf, the index, how I work and contact ---------- */
+.page { position: relative; color: var(--ink); --hi: var(--warm);
   --ink66: color-mix(in srgb, var(--ink) 66%, transparent); --ink40: color-mix(in srgb, var(--ink) 42%, transparent); --line: color-mix(in srgb, var(--ink) 14%, transparent);
   background: var(--grain) repeat, radial-gradient(80% 60% at 20% 10%, color-mix(in srgb, var(--ink) 4%, transparent), transparent 70%),
     radial-gradient(70% 50% at 85% 80%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 70%), var(--bg); }
-.more__scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--ink40) transparent; }
-.more__inner { padding-top: 40px; }
-.nav__close { display: none; color: var(--warm); transition: color .16s; }
-.nav__close:hover { color: var(--accent); }
-.is-more .nav__close { display: inline; }
-.is-more .nav__clock { display: none; }
-@media (max-width: 640px) { .is-more .nav__links { grid-column: 1 / -1; grid-row: 2; justify-self: end; } }
-.hero__canvas { touch-action: none; }
-@media (max-width: 640px) { .is-more .nav__close { font-size: 0; } .is-more .nav__close::after { content: '✕'; font-size: 14px; } }
+html[data-theme='light'] .page { --hi: #b5531c; }
+#shelf { scroll-margin-top: 0; }
 
 /* ---------- display face for every headline (font pairing set on <html data-font>) ---------- */
 .hero__title, .h2, .statement__text, .marquee__item, .work__label, .principles__list .t, .contact__big, .pj__title, .pj__nn, .pj__blurb {
@@ -328,7 +323,6 @@ html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 
 /* emphasis: bold and/or the accent colour, from the first frame */
 .em-b { font-weight: 700; }
 .em-a { color: var(--hi, var(--warm)); }
-.more { --hi: #b5531c; }
 
 /* marquees: words and photo pills; hover bolds and warms a word, neighbours step aside */
 .mq { overflow: hidden; border-block: 1px solid var(--line); padding: 24px 0; }
@@ -416,7 +410,6 @@ html[data-theme='light'] .pj__lid { border-color: rgba(22,19,15,.18); }
 html[data-theme='light'] .hero__nown { color: var(--warm); }
 /* the switch: a short cross-fade of colours, nothing moves */
 html.theme-fade, html.theme-fade body, html.theme-fade .hero__vignette, html.theme-fade .sleeve__page { transition: background-color .5s ease, color .5s ease !important; }
-html[data-theme='light'] .nav__close { color: #3692be; }
 
 /* the retro static overlay (when present) is eased to half strength and follows the theme */
 html .static { --static-k: .5; }
