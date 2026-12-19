@@ -79,13 +79,6 @@ createMarquee($('[data-marquee="a"]'), MARQUEE.map((text) => ({ text })), { velo
 createMarquee($('[data-marquee="b"]'), MARQUEE2.map((text) => ({ text })), { dir: 1, speed: 0.035, velocity: () => panelV });
 
 
-// ---------- clock ----------
-function tick() {
-  const t = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: PROFILE.tz }).format(new Date());
-  $$('[data-clock]').forEach((el) => { el.textContent = `${t} GMT+7`; });
-}
-tick(); setInterval(tick, 20000);
-
 // ---------- welcome: black cover until fonts and the shelf are ready ----------
 const welcome = $('#welcome');
 const fontsReady = document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 700)));
