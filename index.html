@@ -40,18 +40,34 @@
 
 <header class="nav">
   <div class="nav__id"><a class="nav__mark" href="#top" data-scramble>MY WORKS</a></div>
-  <nav class="nav__links">
-    <button type="button" class="nav__close" data-more-close>Back to the shelf ✕</button>
+  <nav class="nav__links" aria-label="Sections">
+    <a class="hb hb--u" href="#about" data-t="About"><span>About</span></a>
+    <a class="hb hb--u" href="#shelf" data-t="Shelf"><span>Shelf</span></a>
+    <a class="hb hb--u" href="#contact" data-t="Contact"><span>Contact</span></a>
   </nav>
   <div class="nav__end">
     <button type="button" class="theme" data-theme-toggle aria-label="Switch to dark mode"><span class="theme__i" aria-hidden="true"><span class="theme__s"></span></span><span class="theme__t" data-t="Dark"><span data-theme-label>Dark</span></span></button>
     <span class="nav__clock" data-clock>--:-- GMT+7</span>
   </div>
 </header>
+<div class="page" id="page">
 <main id="top">
-  <section class="hero" aria-label="Intro">
-    <h1 class="hero__title"><span class="hero__back" data-hero-back>MY</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h1>
-    <canvas class="hero__canvas" aria-label="A shelf of CD cases, one for each website. Use the arrow keys to browse and Enter to open."></canvas>
+  <div id="about">
+    <section class="statement grid" aria-label="Intro">
+      <p class="statement__text" data-depth="10"></p>
+    </section>
+
+    <section class="about grid" aria-label="About">
+      <h2 class="h2 about__title" data-chars data-depth="18">About</h2>
+      <p class="about__text" data-fill></p>
+    </section>
+  </div>
+
+  <div class="mq" data-marquee="a" aria-hidden="true"></div>
+
+  <section class="hero" id="shelf" aria-label="The shelf">
+    <h2 class="hero__title"><span class="hero__back" data-hero-back>MY</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h2>
+    <canvas class="hero__canvas" aria-label="A shelf of CD cases, one for each website. Use the left and right arrow keys to browse and Enter to open."></canvas>
     <div class="hero__vignette"></div>
     <div class="callouts" aria-hidden="true"></div>
     <p class="hero__now" aria-live="polite"><span class="hero__nown" data-now-num>01</span><span class="hero__nowm"><span class="hero__nowt" data-now-name>Hillside Garage</span></span></p>
@@ -62,23 +78,15 @@
         <div><dt>Client</dt><dd data-spec="kind"></dd></div>
         <div><dt>Place</dt><dd data-spec="place"></dd></div>
       </dl>
-      <button type="button" class="btn-lg" data-more-open><span class="btn__roll"><span class="btn__in" data-t="Work list, about &amp; contact ＋">Work list, about &amp; contact ＋</span></span></button>
+      <div class="hero__ctl">
+        <button type="button" class="btn-lg" data-shelf-prev><span class="btn__roll"><span class="btn__in" data-t="◂ Prev">◂ Prev</span></span></button>
+        <button type="button" class="btn-lg" data-shelf-next><span class="btn__roll"><span class="btn__in" data-t="Next ▸">Next ▸</span></span></button>
+      </div>
     </div>
   </section>
 
-</main>
-
-<div class="more" id="more" data-scroll-contain role="dialog" aria-modal="true" aria-label="Work, about and contact" aria-hidden="true" inert>
-  <div class="more__scroll">
-    <div class="more__inner">
-  <section class="statement grid" aria-label="Statement">
-    <p class="statement__text" data-fill data-depth="10"></p>
-  </section>
-
-  <div class="mq" data-marquee="a" aria-hidden="true"></div>
-
   <section class="work grid" id="work">
-    <h2 class="h2 work__title" data-chars data-depth="14">The shelf</h2>
+    <h2 class="h2 work__title" data-chars data-depth="14">The index</h2>
     <ol class="work__list"></ol>
     <button class="work__preview" type="button" aria-label="Open this case">
       <span class="work__screen"></span>
@@ -91,22 +99,14 @@
     <ol class="principles__list"></ol>
   </section>
 
-  <section class="about grid" id="about">
-    <h2 class="h2 about__title" data-chars data-depth="18">About</h2>
-    <p class="about__text" data-fill></p>
-  </section>
-
   <div class="mq mq--b" data-marquee="b" aria-hidden="true"></div>
 
   <section class="contact grid" id="contact">
     <a class="contact__big" href="#contact" data-contact data-depth="8"><span class="m"><span>Say hello →</span></span></a>
     <ul class="contact__links"></ul>
   </section>
-    </div>
-  </div>
+</main>
 </div>
-
-
 
 <div class="sleeve" id="sleeve" data-scroll-contain hidden role="dialog" aria-modal="true" aria-label="Project">
   <div class="sleeve__page">

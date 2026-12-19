@@ -29,9 +29,12 @@ themeBtn.addEventListener('click', () => {
   try { localStorage.setItem('theme', t); } catch (e) { /* private mode: the choice lasts this visit */ }
   paintThemeBtn();
   shelf?.setTheme?.(t);
+  paintDusk();
 });
 
 gsap.registerPlugin(ScrollTrigger);
+const night = { '--bg': '#0b0a09', '--ink': '#ede9e3', '--hi': '#ffb46b' }, paper = { '--bg': '#ebe5da', '--ink': '#16130f', '--hi': '#b5531c' };
+let dusk = false;
 gsap.config({ force3D: 'auto' });
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -40,48 +43,25 @@ const pad = (n) => String(n).padStart(2, '0');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 
-// ---------- the page is just the hero; everything else scrolls inside a panel ----------
-// the panel scrolls natively; Daybook's wheel glide (src/scroll.js) smooths mouse-wheel notches,
-// trackpads and touch keep their own momentum. GSAP's ticker reads the panel's speed for the marquees.
-const moreEl = $('#more'), moreScroll = $('.more__scroll');
-ScrollTrigger.defaults({ scroller: moreScroll });
+// ---------- one page: About first, the shelf in the middle, the rest below ----------
+// The page scrolls natively; Daybook's wheel glide (src/scroll.js) smooths mouse-wheel notches,
+// trackpads and touch keep their own momentum. GSAP's ticker reads the page's speed for the marquees.
+const page = $('#page'), root = document.scrollingElement;
 gsap.ticker.lagSmoothing(0);
 let panelV = 0, panelLast = 0;
-gsap.ticker.add(() => { const y = moreScroll.scrollTop; panelV = y - panelLast; panelLast = y; });
-const NAV_OFFSET = 60; // sections land just under the nav
-
-let moreOpen = false, moreBusy = false;
-function openMore(target) {
-  if (moreBusy) return;
-  const go = () => scrollToSection(moreScroll, target, { offset: NAV_OFFSET, instant: true });
-  if (moreOpen) { scrollToSection(moreScroll, target, { offset: NAV_OFFSET }); return; }
-  moreOpen = true; moreBusy = true;
-  moreEl.removeAttribute('inert'); moreEl.setAttribute('aria-hidden', 'false');
-  document.documentElement.classList.add('is-more');
-  callouts?.hide(true); shelf?.pause?.();
-  ScrollTrigger.refresh(); go(); spy.refresh();
-  gsap.fromTo(moreEl, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: reduce ? 0.01 : 1.0, ease: 'expo.inOut',
-    onComplete: () => { moreBusy = false; moreScroll.focus({ preventScroll: true }); ScrollTrigger.refresh(); } });
-}
-function closeMore() {
-  if (!moreOpen || moreBusy) return Promise.resolve();
-  moreBusy = true;
-  shelf?.resume?.();
-  return new Promise((res) => gsap.to(moreEl, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0.01 : 0.9, ease: 'expo.inOut', onComplete: () => {
-    moreOpen = false; moreBusy = false;
-    moreEl.setAttribute('inert', ''); moreEl.setAttribute('aria-hidden', 'true');
-    document.documentElement.classList.remove('is-more');
-    markNav(null);
-    if (shelf && !sleeve.open) callouts?.show(shelf.index);
-    res();
-  } }));
+gsap.ticker.add(() => { const y = root.scrollTop; panelV = y - panelLast; panelLast = y; });
+const NAV_OFFSET = 60; // the contact block lands just under the nav
+const OFFSETS = { about: 0, shelf: 0, work: NAV_OFFSET, contact: NAV_OFFSET };
+function goTo(id, instant = false) {
+  const el = id === 'top' ? null : $(`#${id}`);
+  scrollToSection(root, el, { offset: OFFSETS[id] ?? 0, instant });
 }
 
 // ---------- content from data ----------
 $('[data-hero-back]').textContent = PROFILE.heroBack;
 $('[data-hero-front]').textContent = PROFILE.heroFront;
 const fillChars = new Map();
-fillChars.set($('.statement__text'), richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' }));
+richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' });
 fillChars.set($('.about__text'), richText($('.about__text'), ABOUT, { chars: true, cls: 'fc' }));
 $('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k">${esc(p.k)}</span></li>`).join('');
@@ -91,7 +71,9 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(
 // pictures in reading order along with the letters
 $$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t));
 sprinkle([$('.statement__text'), $('.about__text')], INLINE_SHOTS);
-fillChars.forEach((chars, el) => fillChars.set(el, [...el.querySelectorAll('.fc, .ip')]));
+const charsOf = (el) => [...el.querySelectorAll('.fc, .ip')];
+fillChars.forEach((chars, el) => fillChars.set(el, charsOf(el)));
+const leadAll = charsOf($('.statement__text'));
 // two marquees in the panel: words only
 createMarquee($('[data-marquee="a"]'), MARQUEE.map((text) => ({ text })), { velocity: () => panelV });
 createMarquee($('[data-marquee="b"]'), MARQUEE2.map((text) => ({ text })), { dir: 1, speed: 0.035, velocity: () => panelV });
@@ -178,16 +160,30 @@ async function bootShelf() {
   }
 }
 setSpec(0, false);
-bootShelf();
+const bootP = bootShelf();
+
+// the cases drop in, and MY WORKS rolls in, the first time the shelf comes into view
+let welcomeOut = false, shelfSeen = false, shelfIntroDone = false, shelfInView = false;
+function tryShelfIntro() {
+  if (shelfIntroDone || !welcomeOut || !shelfSeen) return;
+  shelfIntroDone = true;
+  bootP.then(() => { shelf?.intro(); heroIntro(); });
+}
+new IntersectionObserver(([e]) => { shelfInView = e.intersectionRatio > 0.5; if (e.isIntersecting) { shelfSeen = true; tryShelfIntro(); } }, { threshold: [0, 0.5] }).observe($('#shelf'));
+// the first words of the page fade up letter by letter as the welcome cover lifts
+function leadIntro() {
+  if (reduce) return;
+  gsap.fromTo(leadAll, { opacity: 0.16 }, { opacity: 1, duration: 0.5, ease: 'none', stagger: 0.012, delay: 0.3 });
+}
 
 Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
   setTimeout(() => {
     welcome.classList.add('out');
-    shelf?.intro();
-    heroIntro();
+    welcomeOut = true; tryShelfIntro(); leadIntro();
     const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
     if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);
-    else setTimeout(fromHash, 900);
+    else fromHash(true);
+    setTimeout(() => ScrollTrigger.refresh(), 200);
   }, 350);
 });
 
@@ -195,61 +191,58 @@ let opening = false;
 function openCase(i = shelf ? shelf.index : 0) {
   if (opening || sleeve.open) return;
   opening = true;
-  const go = () => {
-    // the same full-screen swipe as moving between projects; the shelf stops drawing once covered
-    const wipe = () => {
-      callouts?.hide(true); shelf?.lock(true);
-      sleeve.show(i, () => { opening = false; shelf?.pause(); });
-    };
-    if (shelf && shelf.index !== i) { shelf.focus(i); setTimeout(wipe, 900); } else wipe();
+  // the same full-screen swipe as moving between projects; the shelf stops drawing once covered
+  const wipe = () => {
+    callouts?.hide(true); shelf?.lock(true);
+    sleeve.show(i, () => { opening = false; shelf?.pause(); });
   };
-  if (moreOpen) closeMore().then(() => setTimeout(go, 120));
-  else go();
+  if (shelf && shelf.index !== i) {
+    // from the index (shelf off screen) the case just takes its place; on the shelf it glides there first
+    if (shelfInView) { shelf.focus(i); setTimeout(wipe, 900); } else { shelf.focus(i, { instant: true }); setSpec(i, false); wipe(); }
+  } else wipe();
 }
 
-// the mouse wheel moves along the shelf: there is nothing below the hero to scroll to
-addEventListener('wheel', (e) => {
-  if (moreOpen || sleeve.open || opening) return;
+// the wheel scrolls the page; only a sideways swipe over the shelf moves along it
+$('#shelf').addEventListener('wheel', (e) => {
+  if (sleeve.open || opening || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
   e.preventDefault();
-  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-  shelf?.wheel(e.deltaMode === 1 ? d * 40 : d);
+  shelf?.wheel(e.deltaX);
 }, { passive: false });
-// registered after the shelf's wheel, so on the hero the shelf's preventDefault wins
 smoothWheel();
-$('[data-more-open]').addEventListener('click', () => openMore());
-$$('[data-more-close]').forEach((b) => b.addEventListener('click', () => closeMore()));
+$('[data-shelf-prev]').addEventListener('click', () => shelf?.prev());
+$('[data-shelf-next]').addEventListener('click', () => shelf?.next());
 $$('.nav a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
   a.blur();
-  const id = a.getAttribute('href');
-  if (id === '#top') { closeMore(); return; }
-  openMore($(id));
+  goTo(a.getAttribute('href').slice(1));
 }));
 
-// scroll spy: the nav highlight and the address bar follow the panel section on screen
-const SECTIONS = ['work', 'about', 'contact'];
+// scroll spy: the nav highlight and the address bar follow the section on screen
+const SECTIONS = ['about', 'shelf', 'work', 'contact'];
+const NAV_OF = { about: 'about', shelf: 'shelf', work: 'shelf', contact: 'contact' };
 let navHash = location.hash.replace(/^#/, '');
 function markNav(id) {
   const want = id || '';
+  $$('.nav__links a').forEach((a) => {
+    if (NAV_OF[want] === a.getAttribute('href').slice(1)) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
   if (want !== navHash && !/^cd-/.test(location.hash.slice(1))) {
     navHash = want;
     history.replaceState(history.state, '', want ? `#${want}` : location.pathname + location.search);
   }
 }
-const spy = scrollSpy(moreScroll, SECTIONS.map((id) => $(`#${id}`)), { top: NAV_OFFSET, onChange: (id) => { if (moreOpen) markNav(id); } });
-// a #work, #about or #contact address opens the panel there; typing a new one glides there
-function fromHash() {
+scrollSpy(root, SECTIONS.map((id) => $(`#${id}`)), { top: 0, onChange: markNav });
+// a #about, #shelf, #work or #contact address scrolls there; typing a new one glides there
+function fromHash(instant = false) {
   const id = location.hash.replace(/^#/, '');
-  if (SECTIONS.includes(id) && !sleeve.open && !opening) { navHash = id; openMore($(`#${id}`)); }
+  if (SECTIONS.includes(id) && !sleeve.open && !opening) { navHash = id; goTo(id, instant === true); }
 }
-addEventListener('hashchange', fromHash);
-$$('.more a[href="#top"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); closeMore(); }));
+addEventListener('hashchange', () => fromHash());
 addEventListener('keydown', (e) => {
-  if (sleeve.open || opening || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (moreOpen) { if (e.key === 'Escape') closeMore(); return; }
+  if (sleeve.open || opening || e.metaKey || e.ctrlKey || e.altKey || !shelfInView) return;
   if (e.target.closest?.('a,button,input,textarea') && (e.key === 'Enter' || e.key === ' ')) return;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); shelf?.next(); }
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); shelf?.prev(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); shelf?.next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); shelf?.prev(); }
   else if (e.key === 'Enter') { e.preventDefault(); openCase(); }
   else if (/^[1-9]$/.test(e.key) && +e.key <= CHANNELS.length) shelf?.focus(+e.key - 1);
 });
@@ -335,16 +328,19 @@ if (!reduce) {
   $$('[data-speed]').forEach((el) => gsap.fromTo(el, { yPercent: -+el.dataset.speed }, { yPercent: +el.dataset.speed, ease: 'none',
     scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
 
-  // one dark section: the panel's paper turns to night as the work list arrives, and back after it
-  const night = { '--bg': '#0b0a09', '--ink': '#ede9e3', '--hi': '#ffb46b' }, paper = { '--bg': '#ebe5da', '--ink': '#16130f', '--hi': '#b5531c' };
-  gsap.set(moreEl, paper);
-  ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%',
-    onToggle: (st) => gsap.to(moreEl, { ...(st.isActive ? night : paper), duration: 0.9, ease: 'power2.inOut', overwrite: 'auto' }) });
-
+  // one dark section: the page's paper turns to night as the index arrives, and back after it
+  ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%', onToggle: (st) => { dusk = st.isActive; paintDusk(); } });
 }
 
 kinetic($('.contact__big .m > span'));
-mouseParallax(moreEl);
+mouseParallax(page);
+
+// the page's colours: paper by day, night in dark mode, and night while the index is on screen
+function paintDusk(animate = true) {
+  const to = dusk || html.dataset.theme === 'dark' ? night : paper;
+  gsap.to(page, { ...to, duration: animate && !reduce ? 0.9 : 0, ease: 'power2.inOut', overwrite: 'auto' });
+}
+paintDusk(false);
 
 // debug seek for screenshots: ?debug
-if (params.has('debug')) window.__debug = { openCase, sleeve, moreScroll, get shelf() { return shelf; } };
+if (params.has('debug')) window.__debug = { openCase, sleeve, root, get shelf() { return shelf; } };
