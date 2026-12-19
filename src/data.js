@@ -1,3 +1,4 @@
+import SHOT_SIZES from './shot-sizes.json';
 // All copy lives here. Placeholder values are marked PLACEHOLDER until the real ones arrive.
 export const PROFILE = {
   name: 'Đạt',                       // PLACEHOLDER: full name
@@ -60,17 +61,14 @@ export const CHANNELS = [
 export const STATEMENT = 'I design and build websites that move like _film_. Each one starts from a reference I study closely, and I keep tuning until _it is smooth enough that you forget how heavy it is._';
 export const ABOUT = 'I design and build *websites with a lot of motion*. I start from a reference and a brief, measure more than feels reasonable, and keep going until the page _scrolls smoothly on a laptop and on a phone_. Every site here began as a study of one I admired and ended up its own thing.';
 
-// landscape screenshots set inline between the words of the statement and About paragraphs (none
-// in How I work, no portrait or square ones: Đạt, 2026-12-17), each at its own ratio
-// (rw x rh is the source size; the files are 300px tall, about 2x their largest display height)
-export const INLINE_SHOTS = [
-  { src: 'inline/keep-it-rolling.webp', rw: 2075, rh: 1373 },
-  { src: 'inline/pavilion-still-water.webp', rw: 1244, rh: 889 },
-  { src: 'inline/tuned-by-ear.webp', rw: 1121, rh: 952 },
-  { src: 'inline/brick-studio.webp', rw: 1454, rh: 981 },
-  { src: 'inline/salt-pans.webp', rw: 693, rh: 418 },
-  { src: 'inline/dusk-house.webp', rw: 1867, rh: 1324 },
-];
+// pill-shaped screenshots of the showcase sites, set inline between the words of the statement and
+// About paragraphs (none in How I work, all landscape: Đạt, 2026-12-17 and 2026-12-19). Each one
+// is exactly as tall as a capital letter and sharpens from pixels when it scrolls in.
+const INLINE_FROM = ['hillside-garage-2', 'valcourt-1', 'blumeberg-3', 'saltline-1', 'rute-2', 'elbtonwerk-1', 'havenlicht-2', 'lampblack-1'];
+export const INLINE_SHOTS = INLINE_FROM.map((n) => {
+  const [rw, rh] = SHOT_SIZES[`shots/${n}.webp`];
+  return { src: `shots/${n}-sm.webp`, rw, rh };
+});
 
 export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic type', 'Smooth scroll'];
 export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];

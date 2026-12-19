@@ -77,6 +77,35 @@ export function richText(el, text, { chars = false, cls = 'c' } = {}) {
   return out;
 }
 
+// ---------- pixel reveal: a picture appears as a few big blocks and sharpens in four quick steps.
+// `host` holds the img (position: relative); a canvas covers it while the steps play, then goes.
+export function pixelIn(host, img, steps = [5, 10, 22, 48], ms = 75) {
+  const run = ++host._px || (host._px = 1);
+  host.querySelectorAll(':scope > canvas.px').forEach((c) => c.remove());
+  const cv = document.createElement('canvas'); cv.className = 'px'; host.appendChild(cv);
+  host.classList.add('px-on');
+  const go = () => {
+    if (host._px !== run) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    const ctx = cv.getContext('2d'), tmp = document.createElement('canvas'), tc = tmp.getContext('2d');
+    // cover-fit the picture to the pill, then block it down
+    const ir = img.naturalWidth / img.naturalHeight, hr = w / h;
+    const sw = ir > hr ? img.naturalHeight * hr : img.naturalWidth, sh = ir > hr ? img.naturalHeight : img.naturalWidth / hr;
+    const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) / 2;
+    const draw = (n) => {
+      if (host._px !== run) return;
+      tmp.width = n; tmp.height = Math.max(1, Math.round(n / hr));
+      tc.drawImage(img, sx, sy, sw, sh, 0, 0, tmp.width, tmp.height);
+      ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(tmp, 0, 0, cv.width, cv.height);
+    };
+    steps.forEach((n, k) => setTimeout(() => draw(n), k * ms));
+    setTimeout(() => { if (host._px !== run) return; cv.remove(); host.classList.remove('px-on'); }, steps.length * ms);
+  };
+  (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(go);
+}
+
 // ---------- inline shots: screenshots set between the words of a few paragraphs, each at its own
 // ratio. Seeded, so every visit puts the same picture between the same two words. Each paragraph
 // gets at least one, the rest go by word count, and within a paragraph they are spread over equal
@@ -105,7 +134,7 @@ export function sprinkle(paras, shots, seed = 11) {
       const at = 1 + Math.floor(span * j + span * (0.2 + rnd() * 0.6));
       const s = pool[n];
       const wrap = document.createElement('span');
-      wrap.className = 'ip';
+      wrap.className = 'ip px-on';
       wrap.setAttribute('aria-hidden', 'true');
       wrap.style.cssText = `--ar:${s.rw}/${s.rh};--k:${rnd().toFixed(2)}`;
       wrap.innerHTML = `<img src="${esc(s.src)}" alt="" width="${s.rw}" height="${s.rh}" loading="lazy" decoding="async">`;
