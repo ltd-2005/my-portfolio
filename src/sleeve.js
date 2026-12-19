@@ -74,7 +74,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
           <div class="pj__gobtn">${visit}</div>
           <svg class="pj__arrow pj__arrow--r" viewBox="0 0 160 70" aria-hidden="true"><path pathLength="1" d="M6 18 C 40 6, 80 52, 118 40 C 130 36, 140 33, 150 34"/><path pathLength="1" d="M136 22 L 151 34 L 135 45"/></svg>
         </div>
-        <p class="pj__gonote">… and see for <b>yourself!</b></p>
+        <p class="pj__gonote">Go and see it <b>yourself.</b></p>
       </section>
       <section class="pj__next" data-nextwrap>
         <button type="button" class="pj__nx" data-next aria-label="Next on the shelf: ${esc(nx.name)}">

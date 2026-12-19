@@ -57,8 +57,8 @@ export const CHANNELS = [
     shots: [1, 2, 3].map((k) => `shots/seien-house-${k}.webp`) },
 ];
 
-export const STATEMENT = 'I design and build websites that feel like _film_: reference-led, motion-rich, and _fast enough to forget they are heavy._';
-export const ABOUT = 'I design and build *motion-rich websites* from a reference, a brief and a lot of measuring. Every site here started as a study of something great and ended as its own thing, _tuned until it scrolls like glass_ on a laptop and a phone.';
+export const STATEMENT = 'I design and build websites that move like _film_. Each one starts from a reference I study closely, and I keep tuning until _it is smooth enough that you forget how heavy it is._';
+export const ABOUT = 'I design and build *websites with a lot of motion*. I start from a reference and a brief, measure more than feels reasonable, and keep going until the page _scrolls smoothly on a laptop and on a phone_. Every site here began as a study of one I admired and ended up its own thing.';
 
 // landscape screenshots set inline between the words of the statement and About paragraphs (none
 // in How I work, no portrait or square ones: Đạt, 2026-12-17), each at its own ratio
@@ -76,8 +76,8 @@ export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic ty
 export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];
 
 export const PRINCIPLES = [
-  { t: 'Study the reference until the numbers are known.', k: 'Reference' },
+  { t: 'Study the reference until you know its numbers.', k: 'Reference' },
   { t: 'Every motion has a property, a trigger and an ease.', k: 'Motion' },
-  { t: 'Smooth is built in on day one, never retrofitted.', k: 'Speed' },
+  { t: 'Build smoothness in from the first day, not at the end.', k: 'Speed' },
 ];
 
