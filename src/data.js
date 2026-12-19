@@ -73,7 +73,7 @@ export const INLINE_SHOTS = [
 ];
 
 export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic type', 'Smooth scroll'];
-export const MARQUEE2 = ['Say hello', 'New work', 'Open for briefs', 'Hà Nội', 'Twelve sites', 'One shelf'];
+export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];
 
 export const PRINCIPLES = [
   { t: 'Study the reference until the numbers are known.', k: 'Reference' },
