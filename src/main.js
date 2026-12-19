@@ -1,12 +1,13 @@
 import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import SHOT_SIZES from './shot-sizes.json';
 import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, INLINE_SHOTS, MARQUEE, MARQUEE2, PRINCIPLES } from './data.js';
 import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
-import { grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
+import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
 grain();
@@ -64,9 +65,18 @@ const fillChars = new Map();
 richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' });
 fillChars.set($('.about__text'), richText($('.about__text'), ABOUT, { chars: true, cls: 'fc' }));
 $('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
-$('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k">${esc(p.k)}</span></li>`).join('');
-$('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier">${esc(TIERS[t])}</li>` + CHANNELS.map((c, i) => c.tier !== t ? '' :
-  `<li><button type="button" data-watch="${i}"><span>Nº ${pad(i + 1)}</span><span>${esc(c.name)}</span><span>${esc(c.kind)}</span></button></li>`).join('')).join('');
+$('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k"><span class="tag" data-scr>${esc(p.k)}</span></span></li>`).join('');
+// the index: one big centred serif row per site. A pill screenshot opens between two of the words on
+// hover (after the name when it is a single word); it starts pixelated and sharpens in a blink.
+const splitName = (n) => { const w = n.split(' '); return [w[0], w.slice(1).join(' ')]; };
+$('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier"><span class="tag" data-scr>${esc(TIERS[t])}</span></li>` + CHANNELS.map((c, i) => {
+  if (c.tier !== t) return '';
+  const [a, b] = splitName(c.name);
+  const sz = SHOT_SIZES[c.shots[0]];
+  return `<li><button type="button" data-watch="${i}"><span class="wr__n" data-scr>Nº ${pad(i + 1)}</span>`
+    + `<span class="wr__name" aria-label="${esc(c.name)}"><span aria-hidden="true">${esc(a)}<span class="wr__slot"><span class="wr__pill"><img src="${esc(c.shots[0].replace('.webp', '-sm.webp'))}" alt="" width="${sz[0]}" height="${sz[1]}" decoding="async" loading="lazy"></span></span>${b ? ' ' + esc(b) : ''}</span></span>`
+    + `<span class="wr__k" data-scr>${esc(c.kind)}</span></button></li>`;
+}).join('')).join('');
 // the panel's paragraphs get screenshots set between their words; the fills then reveal the
 // pictures in reading order along with the letters
 $$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t));
@@ -240,29 +250,15 @@ addEventListener('keydown', (e) => {
   else if (/^[1-9]$/.test(e.key) && +e.key <= CHANNELS.length) shelf?.focus(+e.key - 1);
 });
 
-// ---------- work list drives the preview ----------
-let workIdx = 0;
-function setWork(i) {
-  workIdx = i; const c = CHANNELS[i];
-  const scr = $('.work__screen');
-  scr.style.backgroundColor = c.tone;
-  const img = new Image(); img.src = c.shots[0].replace('.webp', '-sm.webp'); img.alt = ''; img.decoding = 'async';
-  img.decode().catch(() => {}).then(() => {
-    if (workIdx !== i) return;
-    const old = [...scr.querySelectorAll('img')];
-    scr.appendChild(img);
-    gsap.fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, onComplete: () => old.forEach((o) => o.parentNode && o.parentNode.removeChild(o)) });
-  });
-  $('.work__label').innerHTML = `<span>${esc(c.name)}</span><small><span>Nº ${pad(i + 1)}</span><span>${esc(c.place)}</span></small>`;
-  $$('.work__list button').forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
-}
-setWork(0);
+// ---------- index rows: hover opens the pill screenshot ----------
 $$('.work__list button').forEach((b) => {
-  b.addEventListener('mouseenter', () => setWork(+b.dataset.watch));
-  b.addEventListener('focus', () => setWork(+b.dataset.watch));
+  const pill = b.querySelector('.wr__pill'), img = pill.querySelector('img');
+  const on = () => { if (b.classList.contains('is-on')) return; b.classList.add('is-on'); if (!reduce) pixelIn(pill, img); };
+  const off = () => b.classList.remove('is-on');
+  b.addEventListener('mouseenter', on); b.addEventListener('mouseleave', off);
+  b.addEventListener('focus', on); b.addEventListener('blur', off);
   b.addEventListener('click', () => openCase(+b.dataset.watch));
 });
-$('.work__preview').addEventListener('click', () => openCase(workIdx));
 
 // ---------- text helpers ----------
 function maskChars(el) {
@@ -300,6 +296,7 @@ function heroIntro() {
 }
 
 // ---------- reveals ----------
+if (reduce) { $$('[data-scr]').forEach((e) => e.classList.add('in')); $$('.ip').forEach((e) => e.classList.remove('px-on')); }
 if (!reduce) {
   fillChars.forEach((chars, el) => {
     gsap.fromTo(chars, { opacity: 0.16 }, { opacity: 1, stagger: 0.02, ease: 'none',
@@ -313,11 +310,17 @@ if (!reduce) {
   $$('.principles__list li, .work__list li, .contact__links li').forEach((el) => {
     gsap.from(el, { autoAlpha: 0, y: 30, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } });
   });
-  gsap.from('.work__preview', { clipPath: 'inset(22% 22% 22% 22%)', duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.work__preview', start: 'top 85%' } });
   gsap.from('.contact__big > .m > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.contact__big', start: 'top 88%' } });
 
+  // small labels tune in like a signal when they scroll into view
+  $$('[data-scr]').forEach((el) => {
+    const final = el.textContent;
+    ScrollTrigger.create({ trigger: el, start: 'top 94%', once: true, onEnter: () => { el.classList.add('in'); scrambleTo(el, final); } });
+  });
+  // inline pills sharpen from pixels as the text reaches them
+  $$('.ip').forEach((el) => ScrollTrigger.create({ trigger: el, start: 'top 88%', once: true, onEnter: () => pixelIn(el, el.querySelector('img')) }));
+
   // scroll parallax: backgrounds drift slower than the page around them
-  gsap.fromTo('.work__screen', { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: '.work__preview', start: 'top bottom', end: 'bottom top', scrub: true } });
   $$('[data-speed]').forEach((el) => gsap.fromTo(el, { yPercent: -+el.dataset.speed }, { yPercent: +el.dataset.speed, ease: 'none',
     scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
 
