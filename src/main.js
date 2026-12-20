@@ -2,11 +2,12 @@ import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SHOT_SIZES from './shot-sizes.json';
-import { PROFILE, CHANNELS, TIERS, STATEMENT, ABOUT, INLINE_SHOTS, MARQUEE, MARQUEE2, PRINCIPLES } from './data.js';
+import { PROFILE, CHANNELS, GALLERY, TIERS, STATEMENT, ABOUT, INLINE_SHOTS, MARQUEE, MARQUEE2, PRINCIPLES } from './data.js';
 import { createSleeve } from './sleeve.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
+import { createGallery } from './gallery.js';
 import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
@@ -80,6 +81,7 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier"><span 
 // the panel's paragraphs get screenshots set between their words; the fills then reveal the
 // pictures in reading order along with the letters
 $$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t));
+$('.about__text').setAttribute('data-plain', ''); // About reads clean, no pictures in the line
 sprinkle([$('.statement__text'), $('.about__text')], INLINE_SHOTS);
 const charsOf = (el) => [...el.querySelectorAll('.fc, .ip')];
 fillChars.forEach((chars, el) => fillChars.set(el, charsOf(el)));
@@ -327,6 +329,11 @@ if (!reduce) {
   // one dark section: the page's paper turns to night as the index arrives, and back after it
   ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%', onToggle: (st) => { dusk = st.isActive; paintDusk(); } });
 }
+
+const gallery = createGallery($('#gallery'), {
+  items: GALLERY.map(([slug, n]) => { const i = CHANNELS.findIndex((c) => c.slug === slug), c = CHANNELS[i], f = `shots/${slug}-${n}`; return { i, name: c.name, kind: c.kind, place: c.place, src: `${f}.webp`, sm: `${f}-sm.webp`, w: SHOT_SIZES[`${f}.webp`][0], h: SHOT_SIZES[`${f}.webp`][1] }; }),
+  reduce, onOpen: (i) => openCase(i), onAll: () => goTo('work'),
+});
 
 kinetic($('.contact__big .m > span'));
 mouseParallax(page);

@@ -130,6 +130,7 @@ export function sprinkle(paras, shots, seed = 11) {
   let n = 0;
   paras.forEach((el, p) => {
     const w = words[p], k = count[p], span = (w.length - 1) / k;
+    if (el.hasAttribute('data-plain')) { n += k; return; } // counted in the split, but left without pictures
     for (let j = 0; j < k && n < pool.length; j++, n++) {
       const at = 1 + Math.floor(span * j + span * (0.2 + rnd() * 0.6));
       const s = pool[n];
