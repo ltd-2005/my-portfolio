@@ -2,12 +2,16 @@
 // section pins and the wheel moves the track sideways (the scroll distance equals how far the
 // track overhangs, so the cards stop the moment the pin lets go). On phones, screens narrower
 // than 700px and with reduced motion there is no pin and no scroll animation: the track is a
-// plain row you swipe. Frames are always shown whole (never cropped), so the "alternating
-// sizes" are two landscape sizes, the smaller ones raised off the baseline.
+// plain row you swipe. Frames are always shown whole (never cropped), so the scatter is of landscape cards at several sizes, at different heights and sizes along the track.
 import gsap from 'gsap';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ARROW = '<svg class="gal__arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 20h29M23 8l12 12-12 12"/></svg>';
+
+// A hand-placed "random" scatter (fixed, so every visit is the same and nothing jumps on resize):
+// width in vw, drop from the top of the field as a share of its height, and the gap before the card.
+// Big cards get small drops so nothing ever runs past the foot of the field.
+const SCATTER = [[30, 0.05, 0], [21, 0.38, 46], [26, 0.14, 18], [19, 0.46, 58], [32, 0.02, 24], [22, 0.32, 40], [27, 0.18, 14], [20, 0.44, 52]];
 
 export function createGallery(host, { items, reduce, onOpen, onAll }) {
   host.innerHTML = `<div class="gal__pin">
@@ -16,9 +20,9 @@ export function createGallery(host, { items, reduce, onOpen, onAll }) {
       <p class="gal__lede">One frame from each of eight sites, <b>whole and uncropped</b>. Hover a card to open it up, click to read the project.</p>
     </div>
     <div class="gal__view">
-      <ul class="gal__track">${items.map((it, k) => `<li class="gal__item gal__item--${k % 2 ? 's' : 'l'}">
+      <ul class="gal__track">${items.map((it, k) => `<li class="gal__item" style="--w:${SCATTER[k % SCATTER.length][0]};--dy:${SCATTER[k % SCATTER.length][1]};--gap:${SCATTER[k % SCATTER.length][2]}px">
         <button type="button" class="gal__card" data-depth-g="${[9, 14, 19][k % 3]}" aria-label="Open ${esc(it.name)}">
-          <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img src="${esc(it.sm)}" srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 80vw, 36vw" alt="" width="${it.w}" height="${it.h}" loading="lazy" decoding="async"></span>
+          <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img src="${esc(it.sm)}" srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 70vw, 30vw" alt="" width="${it.w}" height="${it.h}" loading="lazy" decoding="async"></span>
           <span class="gal__cap"><b>${esc(it.name)}</b><span>${esc(it.kind)}</span></span>
         </button></li>`).join('')}
         <li class="gal__item gal__item--end"><button type="button" class="gal__card gal__card--end"><span class="gal__all">All the work</span>${ARROW}</button></li>
