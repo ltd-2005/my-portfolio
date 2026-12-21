@@ -13,8 +13,8 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 1. smooth wheel ----------
 // Pace of the glide: fraction of the remaining distance per 60Hz frame, applied by elapsed time.
-// 0.15 settles in about half a second and moves on the very first frame (no ease-in).
-const LERP = 0.15;
+// 0.1 settles in about three quarters of a second, with a long soft tail (0.15 = half a second, snappier) and moves on the very first frame (no ease-in).
+const LERP = 0.1;
 
 function isWheelNotch(e) {
   if (e.deltaMode !== 0) return true; // lines or pages: always a real wheel
@@ -66,7 +66,7 @@ export function smoothWheel() {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     pos += (to - pos) * (1 - Math.exp(-60 * LERP * dt));
-    const done = Math.abs(to - pos) < 0.5;
+    const done = Math.abs(to - pos) < 0.25;
     if (done) pos = to;
     el.scrollTo({ top: pos, behavior: 'instant' });
     lastPos = el.scrollTop;
@@ -135,7 +135,7 @@ export function smoothWheel() {
 // ---------- 2. section jump ----------
 // The app's one curve, cubic-bezier(0.65, 0, 0.35, 1), solved for y at time x.
 function ease(x) {
-  const [x1, y1, x2, y2] = [0.65, 0, 0.35, 1];
+  const [x1, y1, x2, y2] = [0.5, 0, 0.1, 1]; // leaves briskly, then a long soft landing
   const bx = (t) => 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t;
   const by = (t) => 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t;
   let lo = 0, hi = 1, t = x;
@@ -165,9 +165,9 @@ export function scrollToSection(scroller, el, { offset = 0, instant = false, onE
     onEnd?.();
     return;
   }
-  // Longer trips take a little longer, but never drag: 0.45s to 0.8s at 1x, through the speed dial.
+  // Longer trips take a little longer, but never drag: 0.55s to 0.95s at 1x, through the speed dial.
   const dist = Math.abs(sectionTop(scroller, el, offset) - from);
-  const dur = ms(Math.min(800, 450 + dist * 0.05));
+  const dur = ms(Math.min(950, 550 + dist * 0.05));
   const start = performance.now();
   jumping = el;
   const end = () => {
