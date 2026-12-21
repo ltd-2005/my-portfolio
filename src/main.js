@@ -45,7 +45,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 
-// ---------- one page: About first, the shelf in the middle, the rest below ----------
+// ---------- one page: the shelf first, About below it, then the rest ----------
 // The page scrolls natively; Daybook's wheel glide (src/scroll.js) smooths mouse-wheel notches,
 // trackpads and touch keep their own momentum. GSAP's ticker reads the page's speed for the marquees.
 const page = $('#page'), root = document.scrollingElement;
@@ -176,15 +176,20 @@ function tryShelfIntro() {
 }
 new IntersectionObserver(([e]) => { shelfInView = e.intersectionRatio > 0.5; if (e.isIntersecting) { shelfSeen = true; tryShelfIntro(); } }, { threshold: [0, 0.5] }).observe($('#shelf'));
 // the first words of the page fade up letter by letter as the welcome cover lifts
-function leadIntro() {
+let leadSeen = false, leadDone = false;
+function tryLeadIntro() {
+  if (leadDone || !leadSeen || !welcomeOut) return;
+  leadDone = true;
   if (reduce) return;
   gsap.fromTo(leadAll, { opacity: 0.16 }, { opacity: 1, duration: 0.5, ease: 'none', stagger: 0.012, delay: 0.3 });
 }
 
+new IntersectionObserver(([e]) => { if (e.isIntersecting) { leadSeen = true; tryLeadIntro(); } }).observe($('.statement'));
+
 Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
   setTimeout(() => {
     welcome.classList.add('out');
-    welcomeOut = true; tryShelfIntro(); leadIntro();
+    welcomeOut = true; tryShelfIntro(); tryLeadIntro();
     const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
     if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);
     else fromHash(true);
@@ -223,7 +228,7 @@ $$('.nav a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
 }));
 
 // scroll spy: the nav highlight and the address bar follow the section on screen
-const SECTIONS = ['about', 'shelf', 'work', 'contact'];
+const SECTIONS = ['shelf', 'about', 'work', 'contact'];
 const NAV_OF = { about: 'about', shelf: 'shelf', work: 'shelf', contact: 'contact' };
 let navHash = location.hash.replace(/^#/, '');
 function markNav(id) {

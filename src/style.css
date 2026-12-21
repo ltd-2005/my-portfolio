@@ -294,7 +294,7 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 
-/* ---------- the one page: About first, then the shelf, the index, how I work and contact ---------- */
+/* ---------- the one page: the shelf first, then About, the index, how I work and contact ---------- */
 .page { position: relative; color: var(--ink); --hi: var(--warm);
   --ink66: color-mix(in srgb, var(--ink) 66%, transparent); --ink40: color-mix(in srgb, var(--ink) 42%, transparent); --line: color-mix(in srgb, var(--ink) 14%, transparent);
   background: var(--bg); isolation: isolate; }
