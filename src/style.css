@@ -297,8 +297,12 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 /* ---------- the one page: About first, then the shelf, the index, how I work and contact ---------- */
 .page { position: relative; color: var(--ink); --hi: var(--warm);
   --ink66: color-mix(in srgb, var(--ink) 66%, transparent); --ink40: color-mix(in srgb, var(--ink) 42%, transparent); --line: color-mix(in srgb, var(--ink) 14%, transparent);
+  background: var(--bg); isolation: isolate; }
+/* Grain and the two soft tints sit on one viewport-sized fixed layer. As a background of the 8000px+ page
+   they were re-rastered for every strip of page that scrolled in (about half of each scrolled frame). */
+.page::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict; will-change: transform;
   background: var(--grain) repeat, radial-gradient(80% 60% at 20% 10%, color-mix(in srgb, var(--ink) 4%, transparent), transparent 70%),
-    radial-gradient(70% 50% at 85% 80%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 70%), var(--bg); }
+    radial-gradient(70% 50% at 85% 80%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 70%); }
 html[data-theme='light'] .page { --hi: #b5531c; }
 #shelf { scroll-margin-top: 0; }
 
