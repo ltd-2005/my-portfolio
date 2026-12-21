@@ -41,8 +41,8 @@
 <header class="nav">
   <div class="nav__id"></div>
   <nav class="nav__links" aria-label="Sections">
-    <a class="hb hb--u" href="#about" data-t="About"><span>About</span></a>
     <a class="hb hb--u" href="#shelf" data-t="Shelf"><span>Shelf</span></a>
+    <a class="hb hb--u" href="#about" data-t="About"><span>About</span></a>
     <a class="hb hb--u" href="#contact" data-t="Contact"><span>Contact</span></a>
   </nav>
   <div class="nav__end">
@@ -51,19 +51,6 @@
 </header>
 <div class="page" id="page">
 <main id="top">
-  <div id="about">
-    <section class="statement grid" aria-label="Intro">
-      <p class="statement__text" data-depth="10"></p>
-    </section>
-
-    <section class="about grid" aria-label="About">
-      <h2 class="h2 about__title" data-chars data-depth="18">About</h2>
-      <p class="about__text" data-fill></p>
-    </section>
-  </div>
-
-  <div class="mq" data-marquee="a" aria-hidden="true"></div>
-
   <section class="hero" id="shelf" aria-label="The shelf">
     <h2 class="hero__title"><span class="hero__back" data-hero-back>MY</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h2>
     <canvas class="hero__canvas" aria-label="A shelf of CD cases, one for each website. Use the left and right arrow keys to browse and Enter to open."></canvas>
@@ -83,6 +70,19 @@
       </div>
     </div>
   </section>
+
+  <div id="about">
+    <section class="statement grid" aria-label="Intro">
+      <p class="statement__text" data-depth="10"></p>
+    </section>
+
+    <section class="about grid" aria-label="About">
+      <h2 class="h2 about__title" data-chars data-depth="18">About</h2>
+      <p class="about__text" data-fill></p>
+    </section>
+  </div>
+
+  <div class="mq" data-marquee="a" aria-hidden="true"></div>
 
   <section class="work grid" id="work">
     <h2 class="h2 work__title" data-chars data-depth="14">The index</h2>
