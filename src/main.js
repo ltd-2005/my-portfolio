@@ -108,6 +108,7 @@ const gateP = new Promise((r) => { gateOpen = r; });
 // the covers the first view shows (the shelf opens on case 0, with 1 and 2 to its right and the last
 // two to its left) start downloading the moment the three.js chunk has arrived, not before: until
 // then every byte of a slow connection belongs to the script, fonts and styles that gate the page
+$('[data-count]').textContent = CHANNELS.length;
 const primeCovers = () => [0, 1, CHANNELS.length - 1, 2, CHANNELS.length - 2].forEach((i) => loadCover(CHANNELS[i].shots[0]));
 
 // ---------- the shelf of cases ----------

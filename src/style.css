@@ -102,6 +102,7 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 .hero__vignette { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(120% 90% at 45% 45%, transparent 45%, var(--vig) 100%);
   -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
 .hero__foot { position: absolute; z-index: 5; left: var(--m); bottom: 4.5svh; display: grid; gap: 14px; justify-items: start; }
+.hero__note { margin: 0; font: 400 clamp(22px, 2.2vw, 32px)/1.1 var(--display); letter-spacing: var(--dls); color: var(--ink); }
 .hero__role { margin: 0; color: var(--ink66); line-height: 1.7; }
 /* the spec sheet sits low, to the right of the controls, below the front case */
 @media (min-width: 1280px) { .hero__foot .spec { position: absolute; left: calc(100% + 48px); bottom: 0; width: 230px; } }
