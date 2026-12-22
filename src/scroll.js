@@ -19,7 +19,11 @@ const LERP = 0.1;
 function isWheelNotch(e) {
   if (e.deltaMode !== 0) return true; // lines or pages: always a real wheel
   // Mouse wheels send big whole-number steps with no sideways part; trackpads send small fractional ones.
-  return Math.abs(e.deltaY) >= 40 && Number.isInteger(e.deltaY) && e.deltaX === 0;
+  if (e.deltaX !== 0 || Math.abs(e.deltaY) < 40) return false;
+  // Display scaling (125%, 150%) makes a wheel notch fractional, so go by the legacy delta, which stays a multiple of 120 for a wheel.
+  const w = e.wheelDeltaY;
+  if (w && w % 120 === 0) return true;
+  return Number.isInteger(e.deltaY);
 }
 
 function canScroll(el, dir) {
@@ -50,7 +54,7 @@ function scrollerFor(target, dir) {
 
 /** Call once, after any wheel handler that should win (the shelf's), so `defaultPrevented` is set first. */
 export function smoothWheel() {
-  if (reduced()) return () => {};
+  // No reduced-motion bail here: many Windows setups report it by default and the glide is the site's feel; jumps still honour it.
 
   let el = null;
   let pos = 0, to = 0, last = 0, lastPos = 0, raf = 0, lastWheel = 0, moved = false;
