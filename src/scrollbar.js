@@ -27,8 +27,20 @@ export function createScrollbar() {
       thumb.style.height = size + 'px';
       thumb.style.transform = `translate3d(0,${y}px,0)`;
     }
-    requestAnimationFrame(frame);
   }
+
+  // Event-driven: reading scrollTop / scrollHeight every animation frame forced a layout flush each
+  // frame. Now it updates on scroll, on resize of the page or the project body, and on class changes.
+  let queued = 0;
+  const queue = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; frame(); }); };
+  addEventListener('scroll', queue, { passive: true });
+  document.addEventListener('scroll', queue, { passive: true, capture: true });
+  addEventListener('resize', queue);
+  const ro = new ResizeObserver(queue);
+  ro.observe(document.body);
+  const watchBody = () => { const b = document.querySelector('.sleeve__body'); if (b) ro.observe(b); };
+  watchBody();
+  new MutationObserver(() => { watchBody(); queue(); }).observe(html, { attributes: true, attributeFilter: ['class'] });
 
   thumb.addEventListener('pointerdown', (e) => {
     const el = target();
@@ -55,6 +67,6 @@ export function createScrollbar() {
     el.scrollBy({ top: dir * el.clientHeight * 0.9, behavior: 'smooth' });
   });
 
-  requestAnimationFrame(frame);
+  queue();
   return bar;
 }

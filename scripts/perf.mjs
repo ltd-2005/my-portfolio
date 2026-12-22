@@ -27,7 +27,7 @@ const frames = (fn) => p.evaluate(async (fn) => {
 const shelf = await frames(`for (let k = 0; k < 6; k++) { window.__shelf.next(); await new Promise((r) => setTimeout(r, 700)); }`);
 let panel = null;
 if (!phone) {
-  await p.click('[data-more-open]'); await p.waitForTimeout(2500);
+  await p.waitForTimeout(500);
   await p.mouse.move(700, 450);
   const run = p.evaluate(async () => { const all = []; let last = performance.now(), on = true; const lt0 = __lt.length;
     const loop = (now) => { all.push(now - last); last = now; if (on) requestAnimationFrame(loop); }; requestAnimationFrame(loop);
