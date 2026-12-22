@@ -53,8 +53,10 @@ const params = new URLSearchParams(location.search);
 createScrollbar();
 const page = $('#page'), root = document.scrollingElement;
 gsap.ticker.lagSmoothing(0);
-let panelV = 0, panelLast = 0;
-gsap.ticker.add(() => { const y = root.scrollTop; panelV = y - panelLast; panelLast = y; });
+let panelV = 0, panelLast = 0, panelY = root.scrollTop;
+// scrollTop is read on scroll events, not every tick: reading it per frame forced a layout flush each time
+addEventListener('scroll', () => { panelY = root.scrollTop; }, { passive: true });
+gsap.ticker.add(() => { panelV = panelY - panelLast; panelLast = panelY; });
 const NAV_OFFSET = 60; // the contact block lands just under the nav
 const OFFSETS = { about: 0, shelf: 0, work: NAV_OFFSET, contact: NAV_OFFSET };
 function goTo(id, instant = false) {
