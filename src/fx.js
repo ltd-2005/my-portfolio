@@ -1,6 +1,7 @@
 // Page effects shared by the panel and the project page: grain, rich text with emphasis,
 // marquees with photo pills, kinetic type, cursor parallax and halftone.
 import gsap from 'gsap';
+import { loadNow } from './lazy.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(pointer: fine)').matches;
@@ -103,7 +104,7 @@ export function pixelIn(host, img, steps = [5, 10, 22, 48], ms = 75) {
     steps.forEach((n, k) => setTimeout(() => draw(n), k * ms));
     setTimeout(() => { if (host._px !== run) return; cv.remove(); host.classList.remove('px-on'); }, steps.length * ms);
   };
-  (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(go);
+  loadNow(img).then(() => (img.decode ? img.decode().catch(() => {}) : null)).then(go);
 }
 
 // ---------- inline shots: screenshots set between the words of a few paragraphs, each at its own
@@ -138,7 +139,7 @@ export function sprinkle(paras, shots, seed = 11) {
       wrap.className = 'ip px-on';
       wrap.setAttribute('aria-hidden', 'true');
       wrap.style.cssText = `--ar:${s.rw}/${s.rh};--k:${rnd().toFixed(2)}`;
-      wrap.innerHTML = `<img src="${esc(s.src)}" alt="" width="${s.rw}" height="${s.rh}" loading="lazy" decoding="async">`;
+      wrap.innerHTML = `<img data-src="${esc(s.src)}" alt="" width="${s.rw}" height="${s.rh}" decoding="async">`;
       el.insertBefore(wrap, w[Math.min(at, w.length - 1)]);
       el.insertBefore(document.createTextNode(' '), w[Math.min(at, w.length - 1)]);
     }
@@ -150,7 +151,7 @@ export function sprinkle(paras, shots, seed = 11) {
 // is an overlay whose weight animates, and the shift is a transform), so the loop never jumps.
 export function createMarquee(el, items, { speed = 0.045, dir = -1, velocity = () => 0 } = {}) {
   const one = items.map((it) => it.src
-    ? `<span class="mq__pill"><img src="${esc(it.src)}" alt="" decoding="async" loading="lazy"></span>`
+    ? `<span class="mq__pill"><img data-src="${esc(it.src)}" alt="" decoding="async"></span>`
     : `<span class="mq__word"><span class="mq__r">${esc(it.text)}</span><span class="mq__b" aria-hidden="true">${esc(it.text)}</span></span>`).join('<span class="mq__sep" aria-hidden="true">✳</span>');
   el.innerHTML = `<div class="mq__track">${one}<span class="mq__sep" aria-hidden="true">✳</span>${one}<span class="mq__sep" aria-hidden="true">✳</span></div>`;
   const track = el.firstElementChild;

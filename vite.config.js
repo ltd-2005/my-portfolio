@@ -5,7 +5,10 @@ const pages = Object.fromEntries(fs.readdirSync('.').filter((f) => f.endsWith('.
 // modulepreload the dynamically imported shelf chunk, so three.js downloads with the main script
 const preloadShelf = { name: 'preload-shelf', apply: 'build', transformIndexHtml: { order: 'post', handler(html, { bundle }) {
   const c = Object.values(bundle || {}).find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/cds.js'));
-  return c ? html.replace('</head>', `<link rel="modulepreload" crossorigin href="./${c.fileName}">\n</head>`) : html; } } };
+  // the two fonts the first view uses start downloading with the page instead of after the CSS
+  const fonts = Object.values(bundle || {}).filter((f) => f.type === 'asset' && /(archivo-latin-wdth-normal|instrument-serif-latin-400-normal)-.*\.woff2$/.test(f.fileName));
+  const tags = fonts.map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="./${f.fileName}">`).join('\n');
+  return c ? html.replace('</head>', `${tags}\n<link rel="modulepreload" crossorigin href="./${c.fileName}">\n</head>`) : html; } } };
 export default defineConfig({
   base: './',
   plugins: [preloadShelf],
