@@ -325,11 +325,6 @@ html.has-cursor .hero__canvas { cursor: url('./assets/cursor-arrow.svg') 4 3, au
 html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 12 2, pointer !important; }
 
 /* the name of the case in focus, in the free space to the right of MY */
-.hero__now { position: absolute; z-index: 4; left: 47vw; top: 60px; margin: 0; display: flex; align-items: baseline; gap: 14px; pointer-events: none; }
-.hero__nown { font: 500 12px var(--text); letter-spacing: .12em; color: var(--warm); }
-.hero__nowm { display: block; overflow: hidden; padding: .4em .3em; margin: -.4em -.3em; }
-.hero__nowt { display: block; font-family: var(--display); font-weight: var(--dw); letter-spacing: var(--dls); text-transform: uppercase; font-size: clamp(26px, 2.9vw, 50px); line-height: 1; color: var(--ink); white-space: nowrap; }
-@media (max-width: 760px) { .hero__now { left: auto; right: var(--m); top: 64px; } .hero__nowt { font-size: 22px; } }
 
 /* emphasis: bold and/or the accent colour, from the first frame */
 .em-b { font-weight: 700; }
@@ -416,7 +411,6 @@ html.has-cursor.on-case .hero__canvas { cursor: url('./assets/cursor-hand.svg') 
 /* light mode details */
 html[data-theme='light'] .sleeve__wipe { color: #fbf6ee; }
 html[data-theme='light'] .pj__lid { border-color: rgba(22,19,15,.18); }
-html[data-theme='light'] .hero__nown { color: var(--warm); }
 /* the switch: a short cross-fade of colours, nothing moves */
 html.theme-fade, html.theme-fade body, html.theme-fade .hero__vignette, html.theme-fade .sleeve__page { transition: background-color .5s ease, color .5s ease !important; }
 
