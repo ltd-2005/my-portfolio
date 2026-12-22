@@ -17,13 +17,9 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LERP = 0.1;
 
 function isWheelNotch(e) {
-  if (e.deltaMode !== 0) return true; // lines or pages: always a real wheel
-  // Mouse wheels send big whole-number steps with no sideways part; trackpads send small fractional ones.
-  if (e.deltaX !== 0 || Math.abs(e.deltaY) < 40) return false;
-  // Display scaling (125%, 150%) makes a wheel notch fractional, so go by the legacy delta, which stays a multiple of 120 for a wheel.
-  const w = e.wheelDeltaY;
-  if (w && w % 120 === 0) return true;
-  return Number.isInteger(e.deltaY);
+  // Every mostly-vertical wheel or trackpad event glides. The old rule (whole-number steps of 40px or more) left Mac mice,
+  // Windows precision touchpads and scaled displays on the browser's own jumpy scrolling, so the ease-out never showed.
+  return e.deltaY !== 0 && Math.abs(e.deltaY) >= Math.abs(e.deltaX);
 }
 
 function canScroll(el, dir) {
