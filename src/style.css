@@ -27,7 +27,14 @@ html[data-font='3'] { --display: 'Bricolage Grotesque Variable', system-ui, sans
 
 * { box-sizing: border-box; min-width: 0; }
 html { background: var(--bg); }
+html { scrollbar-width: none; }
+html::-webkit-scrollbar, .sleeve__body::-webkit-scrollbar { display: none; }
 html.is-sleeve { overflow: hidden; }
+.sbar { position: fixed; z-index: 100; top: 0; right: 0; bottom: 0; width: 14px; }
+.sbar__thumb { position: absolute; top: 0; right: 3px; width: 6px; border-radius: 3px; background: var(--ink40); cursor: grab; transition: background .25s, width .25s, right .25s; touch-action: none; }
+.sbar:hover .sbar__thumb, .sbar.is-drag .sbar__thumb { width: 9px; right: 2px; background: var(--ink66); }
+.sbar.is-drag .sbar__thumb { cursor: grabbing; }
+@media (max-width: 640px) { .sbar { width: 10px; } .sbar__thumb { width: 4px; right: 2px; } }
 body {
   margin: 0; color: var(--ink); font: 400 16px/1.5 var(--sans); overflow-x: clip;
   background: var(--grain) repeat, repeating-linear-gradient(90deg, transparent 0 3px, var(--stripe) 3px 4px), radial-gradient(140% 100% at 30% 20%, var(--glow), var(--bg) 70%);
@@ -231,7 +238,7 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 .sleeve__dial { display: flex; gap: 6px; }
 .sleeve__dial button { width: 36px; height: 30px; border: 1px solid var(--line); border-radius: 5px; transition: color .16s, background-color .16s; }
 .sleeve__dial button[aria-current='true'] { background: var(--ink); color: var(--bg); }
-.sleeve__body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--m) 10vh; outline: none; scrollbar-width: thin; scrollbar-color: var(--ink40) transparent; }
+.sleeve__body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--m) 10vh; outline: none; scrollbar-width: none; }
 @media (max-width: 640px) { .sleeve__dial { display: none; } }
 
 .pj { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--g); row-gap: 40px; padding-top: 7vh; }
