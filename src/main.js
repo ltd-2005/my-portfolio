@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SHOT_SIZES from './shot-sizes.json';
 import { PROFILE, CHANNELS, GALLERY, TIERS, STATEMENT, ABOUT, INLINE_SHOTS, MARQUEE, MARQUEE2, PRINCIPLES } from './data.js';
 import { createSleeve } from './sleeve.js';
+import { createScrollbar } from './scrollbar.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
@@ -49,6 +50,7 @@ const params = new URLSearchParams(location.search);
 // ---------- one page: the shelf first, About below it, then the rest ----------
 // The page scrolls natively; Daybook's wheel glide (src/scroll.js) smooths mouse-wheel notches,
 // trackpads and touch keep their own momentum. GSAP's ticker reads the page's speed for the marquees.
+createScrollbar();
 const page = $('#page'), root = document.scrollingElement;
 gsap.ticker.lagSmoothing(0);
 let panelV = 0, panelLast = 0;
