@@ -7,8 +7,8 @@ fs.mkdirSync('public/shots', { recursive: true });
 const sizes = {};
 for (const f of fs.readdirSync('shots-src').filter((f) => f.endsWith('.jpg')).sort()) {
   const base = f.replace('.jpg', '');
-  const big = await sharp(`shots-src/${f}`).resize({ width: 1372, withoutEnlargement: true }).webp({ quality: 86 }).toFile(`public/shots/${base}.webp`);
-  const sm = await sharp(`shots-src/${f}`).resize({ width: 720 }).webp({ quality: 82 }).toFile(`public/shots/${base}-sm.webp`);
+  const big = await sharp(`shots-src/${f}`).resize({ width: 1372, withoutEnlargement: true }).webp({ quality: 80, effort: 6 }).toFile(`public/shots/${base}.webp`);
+  const sm = await sharp(`shots-src/${f}`).resize({ width: 720 }).webp({ quality: 74, effort: 6 }).toFile(`public/shots/${base}-sm.webp`);
   sizes[`shots/${base}.webp`] = [big.width, big.height];
   // the small file must have the same shape, so the frame fits whichever one the browser picks
   if (Math.abs(sm.height / sm.width - big.height / big.width) * sm.width > 1) throw new Error(`${base}: -sm ratio differs`);

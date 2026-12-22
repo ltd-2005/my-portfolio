@@ -19,7 +19,7 @@ export function createGallery(host, { items, reduce, onOpen, onAll }) {
     </div>
     <ul class="gal__field grid">${items.map((it, k) => { const [c, sp, r, dy] = SCATTER[k % SCATTER.length]; return `<li class="gal__item" style="--c:${c};--sp:${sp};--r:${r};--dy:${dy}vh">
         <button type="button" class="gal__card" data-depth-g="${[9, 14, 19][k % 3]}" aria-label="Open ${esc(it.name)}">
-          <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img src="${esc(it.sm)}" srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 80vw, 45vw" alt="" width="${it.w}" height="${it.h}" loading="lazy" decoding="async"></span>
+          <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img data-src="${esc(it.sm)}" data-srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 80vw, 45vw" alt="" width="${it.w}" height="${it.h}" decoding="async"></span>
           <span class="gal__cap"><b>${esc(it.name)}</b><span>${esc(it.kind)}</span></span>
         </button></li>`; }).join('')}
       <li class="gal__item gal__item--end"><button type="button" class="gal__card gal__card--end"><span class="gal__all">All the work</span>${ARROW}</button></li>

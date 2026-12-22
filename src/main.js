@@ -8,6 +8,7 @@ import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
 import { createGallery } from './gallery.js';
+import { lazyImages, openLazy, loadCover } from './lazy.js';
 import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
@@ -75,7 +76,7 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier"><span 
   const [a, b] = splitName(c.name);
   const sz = SHOT_SIZES[c.shots[0]];
   return `<li><button type="button" data-watch="${i}"><span class="wr__n" data-scr>Nº ${pad(i + 1)}</span>`
-    + `<span class="wr__name" aria-label="${esc(c.name)}"><span aria-hidden="true">${esc(a)}<span class="wr__slot"><span class="wr__pill"><img src="${esc(c.shots[0].replace('.webp', '-sm.webp'))}" alt="" width="${sz[0]}" height="${sz[1]}" decoding="async" loading="lazy"></span></span>${b ? ' ' + esc(b) : ''}</span></span>`
+    + `<span class="wr__name" aria-label="${esc(c.name)}"><span aria-hidden="true">${esc(a)}<span class="wr__slot"><span class="wr__pill"><img data-src="${esc(c.shots[0].replace('.webp', '-sm.webp'))}" alt="" width="${sz[0]}" height="${sz[1]}" decoding="async"></span></span>${b ? ' ' + esc(b) : ''}</span></span>`
     + `<span class="wr__k" data-scr>${esc(c.kind)}</span></button></li>`;
 }).join('')).join('');
 // the panel's paragraphs get screenshots set between their words; the fills then reveal the
@@ -98,6 +99,12 @@ fontsReady.then(() => welcome.classList.add('show-mark'));
 let heroReady;
 const heroReadyP = new Promise((r) => { heroReady = r; });
 const cap = new Promise((r) => setTimeout(r, 4500));
+let gateOpen;
+const gateP = new Promise((r) => { gateOpen = r; });
+// the covers the first view shows (the shelf opens on case 0, with 1 and 2 to its right and the last
+// two to its left) start downloading the moment the three.js chunk has arrived, not before: until
+// then every byte of a slow connection belongs to the script, fonts and styles that gate the page
+const primeCovers = () => [0, 1, CHANNELS.length - 1, 2, CHANNELS.length - 2].forEach((i) => loadCover(CHANNELS[i].shots[0]));
 
 // ---------- the shelf of cases ----------
 let shelf = null, callouts = null;
@@ -128,9 +135,9 @@ staticOverlay(tier.level);
 fpsCounter();
 async function bootShelf() {
   try {
-    const { createShelf } = await import('./cds.js');
+    const { createShelf } = await import('./cds.js'); primeCovers();
     shelf = await createShelf({
-      canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, theme: html.dataset.theme, onReady: heroReady,
+      canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, theme: html.dataset.theme, onReady: heroReady, idle: gateP,
       onFocus: (i) => { callouts?.hide(); setSpec(i); },
       onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
       onPick: (i) => openCase(i),
@@ -165,9 +172,11 @@ function tryLeadIntro() {
 
 new IntersectionObserver(([e]) => { if (e.isIntersecting) { leadSeen = true; tryLeadIntro(); } }).observe($('.statement'));
 
+lazyImages();
 Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
   setTimeout(() => {
     welcome.classList.add('out');
+    openLazy(); gateOpen();
     welcomeOut = true; tryShelfIntro(); tryLeadIntro();
     const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
     if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);

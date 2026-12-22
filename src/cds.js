@@ -2,6 +2,7 @@
 // clear lid with hinge and tabs, printed booklet, spine card), and its print is drawn on canvases
 // from the site's own screenshots. The focused case opens its lid and spins its disc.
 import * as THREE from 'three';
+import { loadCover } from './lazy.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import gsap from 'gsap';
@@ -314,9 +315,13 @@ function buildCase(parts, c, i, n, coverSize) {
   return {
     group, body, lid, discG, cover, disc, c, i,
     st: { open: 0, out: 0, dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1, hov: 0 },
-    async paint(loadImg) {
-      const [a, b] = await Promise.all([loadImg(c.shots[0]), loadImg(c.shots[1] || c.shots[0])]);
+    // the cover is what the first view needs; the disc hides inside the case, so it can wait
+    async paintCover(loadImg) {
+      const a = await loadImg(c.shots[0]);
       if (a) { drawCover(cover.cv, c, i, n, a); cover.tex.needsUpdate = true; }
+    },
+    async paintDisc(loadImg) {
+      const b = await loadImg(c.shots[1] || c.shots[0]);
       if (b) { drawDisc(disc.cv, c, b); disc.tex.needsUpdate = true; }
     },
   };
@@ -368,7 +373,7 @@ function makeRay(from, to, radius) {
 }
 
 // ---------- the shelf ----------
-export async function createShelf({ canvas, items, tier, baked, theme = 'dark', onReady, onFocus, onSettle, onPick, onHover }) {
+export async function createShelf({ canvas, items, tier, baked, theme = 'dark', onReady, idle = Promise.resolve(), onFocus, onSettle, onPick, onHover }) {
   const n = items.length;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(tier.dpr);
@@ -702,18 +707,19 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   cases.forEach((k) => gsap.set(k.st, { dy: 4 }));
 
   // textures: the focused case and its neighbours first
-  const cache = new Map();
-  const loadImg = (src) => {
-    if (!cache.has(src)) cache.set(src, new Promise((res) => {
-      const im = new Image(); im.decoding = 'async'; im.src = src.replace('.webp', '-sm.webp');
-      im.decode().then(() => res(im), () => res(null));
-    }));
-    return cache.get(src);
-  };
+  // Before the welcome cover lifts only the covers in view (the focused case and two on each side)
+  // download, so the first screen is not sharing a slow connection with 19 other pictures. The rest
+  // of the covers, then every disc, follow once `idle` resolves (the cover lifting).
+  const loadImg = (src) => loadCover(src);
+  const loadLow = (src) => loadCover(src, { low: true });
   const order = cases.map((k) => k.i).sort((a, b) => Math.abs(offset(a)) - Math.abs(offset(b)));
-  const first = Promise.all(order.slice(0, 3).map((i) => cases[i].paint(loadImg)));
+  const first = Promise.all(order.slice(0, 5).map((i) => cases[i].paintCover(loadImg)));
   await Promise.race([first, new Promise((r) => setTimeout(r, 2500))]);
-  (async () => { for (const i of order.slice(3)) await cases[i].paint(loadImg); })();
+  (async () => {
+    await idle;
+    for (const i of order.slice(5)) await cases[i].paintCover(loadLow);
+    for (const i of order) await cases[i].paintDisc(loadLow);
+  })();
 
   await renderer.compileAsync?.(scene, camera).catch(() => {});
   const yieldNow = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
