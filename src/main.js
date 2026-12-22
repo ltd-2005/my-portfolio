@@ -103,28 +103,7 @@ const cap = new Promise((r) => setTimeout(r, 4500));
 let shelf = null, callouts = null;
 const cursor = createCursor();
 
-// the name of the case in focus, up in the free space beside MY: the old name rolls up and out,
-// the new one rolls in from below
-// Fast browsing used to restart the roll on every step, so the name spent most of its time
-// hidden or half out of its mask, and could even land on the wrong title. Now the roll-out
-// runs once, the name swaps to whatever case is in focus when it is out of view, and rolls in.
-let nowTl = null, nowWant = -1, nowOut = false;
-function setNow(i, animate = true) {
-  const t = $('[data-now-name]'), n = $('[data-now-num]');
-  const put = (k) => { t.textContent = CHANNELS[k].name; n.textContent = pad(k + 1); };
-  if (i === nowWant) return;
-  nowWant = i;
-  if (!animate || reduce) { nowTl?.kill(); nowOut = false; put(i); gsap.set(t, { yPercent: 0 }); return; }
-  if (nowOut) return; // already rolling out: it will pick up nowWant
-  nowTl?.kill(); nowOut = true;
-  nowTl = gsap.to(t, { yPercent: -120, duration: 0.2, ease: 'power2.in', onComplete: () => {
-    nowOut = false; put(nowWant);
-    nowTl = gsap.fromTo(t, { yPercent: 120 }, { yPercent: 0, duration: 0.5, ease: 'power3.out' });
-  } });
-}
-
 function setSpec(i, animate = true) {
-  setNow(i, animate);
   const c = CHANNELS[i];
   const vals = { num: `${pad(i + 1)} / ${pad(CHANNELS.length)}`, name: c.name, kind: c.kind, place: c.place };
   $$('[data-spec]').forEach((el, k) => {
