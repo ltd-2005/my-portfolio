@@ -1,4 +1,4 @@
-// The shelf: twelve CD jewel cases in three.js. Each case is built from parts (tray, disc, hub,
+// The shelf: thirteen CD jewel cases in three.js. Each case is built from parts (tray, disc, hub,
 // clear lid with hinge and tabs, printed booklet, spine card), and its print is drawn on canvases
 // from the site's own screenshots. The focused case opens its lid and spins its disc.
 import * as THREE from 'three';
