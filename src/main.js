@@ -79,7 +79,7 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier"><span 
   if (c.tier !== t) return '';
   const [a, b] = splitName(c.name);
   const sz = SHOT_SIZES[c.shots[0]];
-  return `<li><button type="button" data-watch="${i}"><span class="wr__n" data-scr>Nº ${pad(i + 1)}</span>`
+  return `<li class="wr--t${t}"><button type="button" data-watch="${i}"><span class="wr__n" data-scr>Nº ${pad(i + 1)}</span>`
     + `<span class="wr__name" aria-label="${esc(c.name)}"><span aria-hidden="true">${esc(a)}<span class="wr__slot"><span class="wr__pill"><img data-src="${esc(c.shots[0].replace('.webp', '-sm.webp'))}" alt="" width="${sz[0]}" height="${sz[1]}" decoding="async"></span></span>${b ? ' ' + esc(b) : ''}</span></span>`
     + `<span class="wr__k" data-scr>${esc(c.kind)}</span></button></li>`;
 }).join('')).join('');
