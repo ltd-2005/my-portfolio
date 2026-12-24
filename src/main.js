@@ -38,6 +38,7 @@ themeBtn.addEventListener('click', () => {
 
 gsap.registerPlugin(ScrollTrigger);
 const night = { '--bg': '#0b0a09', '--ink': '#ede9e3', '--hi': '#ffb46b' }, paper = { '--bg': '#ebe5da', '--ink': '#16130f', '--hi': '#b5531c' };
+let dusk = false;
 gsap.config({ force3D: 'auto' });
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -322,6 +323,9 @@ if (!reduce) {
   // scroll parallax: backgrounds drift slower than the page around them
   $$('[data-speed]').forEach((el) => gsap.fromTo(el, { yPercent: -+el.dataset.speed }, { yPercent: +el.dataset.speed, ease: 'none',
     scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+
+  // one dark section: the page's paper turns to night as the index arrives, and back after it
+  ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%', onToggle: (st) => { dusk = st.isActive; paintDusk(); } });
 }
 
 const gallery = createGallery($('#gallery'), {
@@ -332,10 +336,16 @@ const gallery = createGallery($('#gallery'), {
 kinetic($('.contact__big .m > span'));
 mouseParallax(page);
 
-// the page's colours: paper by day, night in dark mode. (The dark index on paper is plain CSS, see .work.)
+// the page's colours: paper by day, night in dark mode, and night while the index is on screen
 function paintDusk(animate = true) {
-  const to = html.dataset.theme === 'dark' ? night : paper;
-  gsap.to(page, { ...to, duration: animate && !reduce ? 0.9 : 0, ease: 'power2.inOut', overwrite: 'auto' });
+  const to = dusk || html.dataset.theme === 'dark' ? night : paper;
+  // Tweening the colour variables restyled and repainted the whole 8000px page on every frame of the fade, while
+  // scrolling. Instead the new colours are applied once and the browser cross-fades two snapshots of the
+  // page on the compositor (View Transitions). Browsers without it just switch.
+  gsap.killTweensOf(page);
+  if (!animate || reduce || !document.startViewTransition) { gsap.set(page, to); return; }
+  if (page.style.getPropertyValue('--bg') === to['--bg']) return;
+  document.startViewTransition(() => { gsap.set(page, to); });
 }
 paintDusk(false);
 
