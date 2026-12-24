@@ -51,10 +51,10 @@ export const CHANNELS = [
     blurb: 'Thirty thousand discs, six listening booths and a repair bench. CDs and vinyl drift through the shop in 3D.',
     shots: [1, 2, 3].map((k) => `shots/rincon-74-${k}.webp`) },
   { tier: 2, name: 'Chalamera', slug: 'chalamera', url: 'https://ltd-2005.github.io/chalamera/index.html', place: 'Engadin, Switzerland', kind: 'Mountain hotel', tone: '#c8452c',
-    blurb: 'A 34-room hotel in a restored 1904 post house at 1,780 m. A stove-lit welcome, a gallery of the house and a contour map that draws the route up from Z\u00fcrich.',
+    blurb: 'A 34-room hotel in a restored 1904 post house at 1,780 m. It opens with a stove-lit welcome and a gallery of the house, and a contour map draws the route up from Z\u00fcrich.',
     shots: [1, 2, 3].map((k) => `shots/chalamera-${k}.webp`) },
   { tier: 2, name: '\u00cele S\u00e9r\u00e8ne', slug: 'ile-serene', url: 'https://ltd-2005.github.io/ile-serene/', place: 'Seychelles', kind: 'Island eco-resort', tone: '#3f4f26',
-    blurb: 'Fourteen villas on a protected granite island, where your stay pays for the reef and the turtles. Six habitats to walk through and a field team you can follow.',
+    blurb: 'Fourteen villas on a protected granite island, and your stay pays for the reef and the turtles. You walk through six habitats and can follow the field team.',
     shots: [1, 2, 3].map((k) => `shots/ile-serene-${k}.webp`) },
   { tier: 3, name: 'Halvard Studio', slug: 'halvard-studio', url: 'https://ltd-2005.github.io/halvard-studio/', place: 'Copenhagen', kind: 'Architecture', tone: '#b99872',
     blurb: 'Architecture and interiors drawn by hand. Move across the house and the drawing shows through under a lens.',
@@ -92,6 +92,6 @@ export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];
 export const PRINCIPLES = [
   { t: 'Study the reference until you know its numbers.', k: 'Reference' },
   { t: 'Every motion has a property, a trigger and an ease.', k: 'Motion' },
-  { t: 'Build smoothness in from the first day, not at the end.', k: 'Speed' },
+  { t: 'Build smoothness in from day one.', k: 'Speed' },
 ];
 
