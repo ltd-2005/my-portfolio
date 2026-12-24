@@ -8,7 +8,9 @@ const preloadShelf = { name: 'preload-shelf', apply: 'build', transformIndexHtml
   // the two fonts the first view uses start downloading with the page instead of after the CSS
   const fonts = Object.values(bundle || {}).filter((f) => f.type === 'asset' && /(archivo-latin-wdth-normal|instrument-serif-latin-400-normal)-.*\.woff2$/.test(f.fileName));
   const tags = fonts.map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="./${f.fileName}">`).join('\n');
-  return c ? html.replace('</head>', `${tags}\n<link rel="modulepreload" crossorigin href="./${c.fileName}">\n</head>`) : html; } } };
+  // three.js sits in a chunk the shelf shares with the floating objects, so its imports are preloaded too
+  const js = c ? [c.fileName, ...c.imports].filter((f) => !html.includes(`src="./${f}"`)) : [];
+  return c ? html.replace('</head>', `${tags}\n${js.map((f) => `<link rel="modulepreload" crossorigin href="./${f}">`).join('\n')}\n</head>`) : html; } } };
 export default defineConfig({
   base: './',
   plugins: [preloadShelf],

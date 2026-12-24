@@ -32,7 +32,7 @@ themeBtn.addEventListener('click', () => {
   html.dataset.theme = t;
   try { localStorage.setItem('theme', t); } catch (e) { /* private mode: the choice lasts this visit */ }
   paintThemeBtn();
-  shelf?.setTheme?.(t);
+  shelf?.setTheme?.(t); floaters?.setTheme(t);
   paintDusk();
 });
 
@@ -112,7 +112,7 @@ $('[data-count]').textContent = CHANNELS.length;
 const primeCovers = () => [0, 1, CHANNELS.length - 1, 2, CHANNELS.length - 2].forEach((i) => loadCover(CHANNELS[i].shots[0]));
 
 // ---------- the shelf of cases ----------
-let shelf = null, callouts = null;
+let shelf = null, callouts = null, floaters = null;
 const cursor = createCursor();
 
 function setSpec(i, animate = true) {
@@ -128,7 +128,7 @@ const sleeve = createSleeve({
   root: $('#sleeve'), items: CHANNELS, coverOf: (i) => shelf?.cover(i),
   onChange: (i) => { shelf?.focus(i, { instant: true }); setSpec(i, false); },
   onClose: (i) => {
-    shelf?.resume(); shelf?.lock(false);
+    shelf?.resume(); shelf?.lock(false); floaters?.wake();
     shelf?.focus(i, { instant: true });
     setSpec(i, false);
   },
@@ -177,12 +177,24 @@ function tryLeadIntro() {
 
 new IntersectionObserver(([e]) => { if (e.isIntersecting) { leadSeen = true; tryLeadIntro(); } }).observe($('.statement'));
 
+// the floating objects beside the sections: loaded when the page has settled, so they never compete
+// with the shelf for the first view (?floaters=0 leaves them out)
+function bootFloaters() {
+  if (params.get('floaters') === '0' || tier.level === 0) return;
+  const go = () => import('./floaters.js').then(({ createFloaters }) => createFloaters({ tier, theme: html.dataset.theme, reduce, paused: () => sleeve.open })).then((f) => {
+    floaters = f; f.setTheme(html.dataset.theme);
+    window.__floaters = floaters;
+  }).catch((e) => console.warn('floating objects unavailable', e));
+  if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 1200);
+}
+
 lazyImages();
 Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
   setTimeout(() => {
     welcome.classList.add('out');
     openLazy(); gateOpen();
     welcomeOut = true; tryShelfIntro(); tryLeadIntro();
+    bootP.then(() => setTimeout(bootFloaters, 1500));
     const m = location.hash.match(/^#(?:cd|ch)-(\d+)$/);
     if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);
     else fromHash(true);
