@@ -478,3 +478,7 @@ html[data-theme='light'] .static__roll { background: linear-gradient(transparent
 /* the light/dark cross-fade: one snapshot dissolving into the next, no per-element restyling */
 ::view-transition-group(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.45, 0, .55, 1); mix-blend-mode: normal; }
+
+/* floating 3D objects beside the sections (src/floaters.js): set in the page, never in the way of a click */
+.floaters { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: clip; }
+.floaters canvas { position: absolute; visibility: hidden; will-change: transform; }
