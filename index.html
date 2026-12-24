@@ -84,10 +84,14 @@
 
   <div class="mq" data-marquee="a" aria-hidden="true"></div>
 
+  <section class="fly" aria-hidden="true"><div class="fly__stage"><canvas></canvas></div></section>
+
   <section class="work grid" id="work">
     <h2 class="h2 work__title" data-chars data-depth="14">The index</h2>
     <ol class="work__list"></ol>
   </section>
+
+  <div class="steps" aria-hidden="true"></div>
 
   <section class="gal" id="gallery" aria-label="Gallery"></section>
 
@@ -98,10 +102,13 @@
 
   <div class="mq mq--b" data-marquee="b" aria-hidden="true"></div>
 
-  <section class="contact grid" id="contact">
-    <a class="contact__big" href="#contact" data-contact data-depth="8"><span class="m"><span>Say hello →</span></span></a>
-    <ul class="contact__links"></ul>
-  </section>
+  <div class="cardzone">
+    <span class="cardzone__end" id="contact"></span>
+    <section class="contact grid" aria-label="Contact">
+      <a class="contact__big" href="#contact" data-contact data-depth="8"><span class="m"><span>Say hello →</span></span></a>
+      <ul class="contact__links"></ul>
+    </section>
+  </div>
 </main>
 </div>
 
