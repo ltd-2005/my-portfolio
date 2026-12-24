@@ -6,12 +6,16 @@
 // makes it smaller if the gap is tight, and leaves it out when there is no room.
 //
 // What keeps scrolling smooth:
-//  - one fixed canvas and one renderer; geometry is built once per kind and materials are shared
+//  - every object has its own small canvas set in the page, so the browser scrolls it with the text and
+//    scrolling never waits for a 3D frame. (One screen-sized canvas for all of them was tried first
+//    and doubled the frame time of a scroll.)
+//  - one hidden renderer draws them in turn at their own size and copies the result across; geometry is
+//    built once per kind and materials are shared
+//  - at most one object is redrawn per frame, taking turns, less often if frames run long;
+//    with none on screen the loop stops until the next scroll
 //  - positions are measured when the layout changes, never per frame; a frame reads a cached scroll offset
-//  - objects off screen are not drawn, and with none on screen the draw loop stops until the next scroll
 //  - nothing is drawn under an open project or in a hidden tab
 //  - models are built and shaders compiled one at a time in idle moments, before they are needed
-//  - sustained long frames lower the pixel ratio, as on the shelf
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
@@ -33,23 +37,21 @@ const PLACES = [
   { kind: 'disc',       sel: '#gallery',    at: 0.88, x: 0.12, size: 220, tone: 'orange', depth: 0.95, pose: [-0.3, 0.55, 0] },
   { kind: 'open',       sel: '.principles', at: 0.2,  x: 0.76, size: 300, tone: 'orange', depth: 1.05, pose: [0.28, 0.3, -0.08] },
   { kind: 'cassette',   sel: '.principles', at: 0.7,  x: 0.86, size: 190, tone: 'blue',   depth: 0.95, pose: [0.25, -0.5, -0.15] },
-  { kind: 'headphones', sel: '#contact',    at: 0.12, x: 0.84, size: 230, tone: 'orange', depth: 1.04, pose: [0.2, -0.5, -0.12] },
-  { kind: 'usb',        sel: '#contact',    at: 0.9,  x: 0.62, size: 170, tone: 'black',  depth: 0.96, pose: [0.15, 0.45, -0.9] },
 ];
 // full-screen scroll scenes keep their stage to themselves
 const KEEP_OUT = '#shelf, .fly, .steps, .cardzone, .mq';
-const BOB = 9, FOV = 30;
+const BOB = 9, FOV = 26, PAD = 1.08; // PAD: air around an object in its canvas, for the pop's overshoot
 const nextIdle = () => new Promise((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 60)));
 
 export async function createFloaters({ tier, theme = 'light', paused = () => false, reduce = false }) {
   const page = document.getElementById('page');
-  const canvas = document.createElement('canvas');
-  canvas.className = 'floaters'; canvas.setAttribute('aria-hidden', 'true');
-  document.body.append(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  const layer = document.createElement('div');
+  layer.className = 'floaters'; layer.setAttribute('aria-hidden', 'true');
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 10, 6000);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 20);
+  camera.position.z = PAD / Math.sin((FOV * Math.PI) / 360); // a model of radius 1 just fits
   // the shelf's light: a warm key behind and to the left, a cool rim from the right, a soft fill in front
   const key = new THREE.DirectionalLight(0xffd9ae, 2.6); key.position.set(-4, 5, -2.5);
   const rim = new THREE.DirectionalLight(0x9fb6f0, 1.3); rim.position.set(4, 1.5, -2);
@@ -59,11 +61,12 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
 
   const list = PLACES.map((p, i) => {
     const group = new THREE.Group(); group.visible = false; scene.add(group);
-    return { ...p, group, x0: p.x, appear: 0, shown: false, ok: false, px: 0, docY: 0, d: 0, seed: i * 2.4, rate: 0.42 + (i % 5) * 0.05 };
+    const el = document.createElement('canvas'); layer.append(el);
+    return { ...p, i, group, el, ctx: el.getContext('2d'), appear: 0, shown: false, ok: false, on: false, d: 0, age: 0, seed: i * 2.4, rate: 0.42 + (i % 5) * 0.05 };
   });
 
   // ---------- placing ----------
-  let vw = 0, vh = 0, pageEnd = Infinity, dpr = Math.min(tier.dpr, 1.5);
+  let vw = 0, vh = 0, dpr = tier.dpr;
   // boxes nothing may float over, in page coordinates
   function obstacles() {
     const out = [], sy = scrollY, add = (r, px = 0, py = 0) => { if (r.width > 1 && r.height > 1) out.push([r.left - px, r.top + sy - py, r.right + px, r.bottom + sy + py]); };
@@ -87,75 +90,89 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
     return out;
   }
   function place() {
-    pageEnd = document.documentElement.scrollHeight - vh - 60; // the last ones can't rise any higher than this
     const obs = obstacles(), small = Math.min(1, Math.max(0.5, vw / 1440)), m = vw < 700 ? 10 : 24, sy = scrollY;
     for (const p of list) {
-      const el = page.querySelector(p.sel), was = p.ok; p.ok = false;
-      if (!el || el.closest('.cardzone')) continue;
-      const b = el.getBoundingClientRect(), top = b.top + sy, wantY = top + b.height * p.at, wantX = p.x0 * vw;
+      const el = page.querySelector(p.sel), b0 = p.d; p.ok = false;
+      if (!el) continue;
+      const b = el.getBoundingClientRect(), top = b.top + sy, wantY = top + b.height * p.at, wantX = p.x * vw;
       const reach = Math.min(vh * 0.6, b.height * 0.5), near = obs.filter((o) => o[3] > wantY - reach - 300 && o[1] < wantY + reach + 300);
       p.drift = 1 + (p.depth - 1) * (vw < 700 ? 0.5 : 1);
       const slack = Math.abs(p.drift - 1) * vh * 0.5 + BOB; // how far drifting and bobbing can carry it
       search: for (const k of [1, 0.82, 0.66, 0.52]) {
         const r = (p.size * small * k) / 2, spots = [];
         if (r < 30) break;
-        for (let y = Math.max(top - r * 0.5, wantY - reach); y <= Math.min(top + b.height + r * 0.5, wantY + reach, pageEnd + 60 + vh - r - slack - 6); y += 24)
+        for (let y = Math.max(top - r * 0.5, wantY - reach); y <= Math.min(top + b.height + r * 0.5, wantY + reach); y += 24)
           for (let x = m + r; x <= vw - m - r; x += 24) spots.push([Math.abs(y - wantY) + Math.abs(x - wantX) * 0.7, x, y]);
         spots.sort((a, c) => a[0] - c[0]);
         for (const [, x, y] of spots) {
           if (near.some((o) => { const dx = Math.max(o[0] - x, x - o[2], 0), dy = Math.max(o[1] - y - slack, y - slack - o[3], 0); return dx * dx + dy * dy < (r + 6) ** 2; })) continue;
-          Object.assign(p, { ok: true, d: r * 2, tx: x, ty: y });
-          if (!was || !p.shown) { p.px = x; p.docY = y; }
+          Object.assign(p, { ok: true, d: r * 2, docX: x, docY: y });
           obs.push([x - r, y - r, x + r, y + r]);
           break search;
         }
+      }
+      if (p.ok) {
+        const w = p.d * PAD; // the canvas is a little larger than the object
+        Object.assign(p.el.style, { left: `${p.docX - w / 2}px`, top: `${p.docY - w / 2}px`, width: `${w}px`, height: `${w}px` });
+        if (p.d !== b0) p.stale = true;
       }
     }
     wake();
   }
   let timer = 0;
   const later = () => { clearTimeout(timer); timer = setTimeout(place, 250); };
+  // the renderer is one square, big enough for the largest object on the page
+  let side = 0;
   function resize() {
     vw = document.documentElement.clientWidth; vh = innerHeight;
-    renderer.setPixelRatio(dpr); renderer.setSize(vw, vh, false);
-    canvas.style.width = `${vw}px`; canvas.style.height = `${vh}px`;
-    camera.aspect = vw / vh; camera.position.z = vh / 2 / Math.tan((FOV * Math.PI) / 360); camera.updateProjectionMatrix();
-    wake();
+    side = Math.ceil(Math.max(...PLACES.map((p) => p.size)) * PAD * dpr);
+    renderer.setPixelRatio(1); renderer.setSize(side, side, false);
+    list.forEach((p) => { p.stale = true; });
   }
 
   // ---------- drawing ----------
-  let raf = 0, last = 0, avg = 16, long = 0, scroll = scrollY, lastScroll = scroll, lean = 0, live = 0, drawn = false, ready = false;
+  let raf = 0, last = 0, avg = 16, long = 0, every = 2, scroll = scrollY, lastScroll = scroll, lean = 0, live = 0, ready = false;
+  function draw(p, t) {
+    const n = Math.min(side, Math.round(p.d * PAD * dpr)), f = reduce ? 0 : 1, a = p.appear;
+    if (p.el.width !== n) p.el.width = p.el.height = n; else p.ctx.clearRect(0, 0, n, n);
+    p.group.visible = true;
+    p.group.scale.setScalar(Math.max(1e-4, a / p.model.radius));
+    p.group.rotation.set(p.pose[0] + (Math.sin(t * p.rate + p.seed) * 0.14 + lean * 0.35) * f, p.pose[1] + Math.sin(t * p.rate * 0.8 + p.seed * 1.7) * 0.32 * f + (1 - a) * 2.2, p.pose[2] + Math.cos(t * p.rate * 0.7 + p.seed) * 0.08 * f);
+    renderer.setViewport(0, 0, n, n); renderer.setScissor(0, 0, n, n); renderer.setScissorTest(true);
+    renderer.render(scene, camera);
+    p.ctx.drawImage(renderer.domElement, 0, side - n, n, n, 0, 0, n, n); // GL counts up from the bottom left
+    p.group.visible = false; p.stale = false; p.age = 0;
+  }
   function frame(now) {
     raf = 0;
-    if (!ready || document.hidden || paused()) return;
+    if (!ready || document.hidden || paused()) { last = 0; return; }
     const gap = last ? now - last : 16, dt = Math.min(gap / 1000, 0.05), t = now / 1000; last = now;
     lean += (Math.max(-1, Math.min(1, (scroll - lastScroll) / 90)) - lean) * Math.min(1, dt * 7); lastScroll = scroll;
-    const ease = reduce ? 1 : Math.min(1, dt * 6), f = reduce ? 0 : 1;
-    live = 0;
+    live = 0; let next = null; // the one object to redraw: whichever has waited longest
     for (const p of list) {
-      const y = (p.docY - scroll - vh / 2) * (p.drift || 1);
-      const on = p.ok && p.model && Math.abs(y) < vh / 2 + p.d / 2 + BOB;
-      p.group.visible = on;
+      const y = p.docY - scroll - vh / 2, on = !!(p.ok && p.model) && Math.abs(y) < vh / 2 + p.d; // y: distance below the middle of the screen
+      if (on !== p.on) { p.on = on; p.el.style.visibility = on ? 'visible' : 'hidden'; }
       if (!on) continue;
       live++;
-      if (!p.shown && (y < vh * 0.44 || scroll > pageEnd)) { p.shown = true; if (reduce) p.appear = 1; else gsap.to(p, { appear: 1, duration: 1.3, ease: 'back.out(1.35)' }); }
-      p.px += (p.tx - p.px) * ease; p.docY += (p.ty - p.docY) * ease;
-      const a = p.appear;
-      p.group.position.set(p.px - vw / 2, -y + Math.sin(t * p.rate * 2 + p.seed) * BOB * f, 0);
-      p.group.scale.setScalar(Math.max(1e-4, (p.d / 2 / p.model.radius) * a));
-      p.group.rotation.set(p.pose[0] + (Math.sin(t * p.rate + p.seed) * 0.14 + lean * 0.35) * f, p.pose[1] + Math.sin(t * p.rate * 0.8 + p.seed * 1.7) * 0.32 * f + (1 - a) * 2.2, p.pose[2] + Math.cos(t * p.rate * 0.7 + p.seed) * 0.08 * f);
+      if (!p.shown && y < vh * 0.44) { p.shown = p.stale = true; if (reduce) p.appear = 1; else gsap.to(p, { appear: 1, duration: 1.3, ease: 'back.out(1.35)' }); }
+      p.el.style.transform = `translate3d(0,${(y * (p.drift - 1) + (reduce ? 0 : Math.sin(t * p.rate * 2 + p.seed) * BOB)).toFixed(2)}px,0)`;
+      if (p.shown && (!next || p.age > next.age)) next = p;
+      p.age++;
     }
-    if (!live) { if (drawn) { renderer.clear(); drawn = false; } last = 0; return; } // all gone: wipe once and rest
-    renderer.render(scene, camera); drawn = true;
+    if (!live) { last = 0; return; }
+    if (reduce) list.forEach((p) => { if (p.on && p.shown && p.stale) draw(p, t); });
+    else if (next && (next.age >= every || next.stale)) draw(next, t);
+    // sustained long frames: redraw less often first, then at a lower resolution
     avg += (Math.min(gap, 100) - avg) * 0.06;
-    long = avg > 36 ? long + 1 : 0;
-    if (long > 60 && dpr > 0.75) { dpr = Math.max(0.75, dpr * 0.8); long = 0; avg = 16; resize(); }
+    long = avg > 28 ? long + 1 : 0;
+    if (long > 40) { long = 0; avg = 16; if (every < 4) every++; else if (dpr > 0.75) { dpr = Math.max(0.75, dpr * 0.8); resize(); } }
     if (!reduce) raf ||= requestAnimationFrame(frame);
   }
   function wake() { if (!raf && ready) raf = requestAnimationFrame(frame); }
   function setTheme(t) {
     const d = t === 'dark';
-    scene.environmentIntensity = d ? 0.5 : 0.75; fill.intensity = d ? 1.3 : 1.7; mats.discK.value = d ? 0.85 : 1; wake();
+    scene.environmentIntensity = d ? 0.5 : 0.75; fill.intensity = d ? 1.3 : 1.7; mats.discK.value = d ? 0.85 : 1;
+    list.forEach((p) => { p.stale = true; }); wake();
   }
 
   // ---------- setting up, a piece at a time ----------
@@ -175,9 +192,9 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
   await nextIdle();
   // one speck-sized draw uploads every geometry now, not in the middle of a scroll
   list.forEach((p) => { p.group.visible = true; p.group.scale.setScalar(1e-4); });
-  renderer.render(scene, camera); renderer.clear();
+  renderer.render(scene, camera);
   list.forEach((p) => { p.group.visible = false; });
-  ready = true; place();
+  page.append(layer); ready = true; place();
   addEventListener('scroll', () => { scroll = scrollY; wake(); }, { passive: true });
   addEventListener('resize', () => { resize(); later(); });
   document.addEventListener('visibilitychange', () => { last = 0; wake(); });

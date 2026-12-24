@@ -1,4 +1,5 @@
 import './style.css';
+import './scrolly.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import SHOT_SIZES from './shot-sizes.json';
@@ -11,6 +12,7 @@ import { createCallouts, scrambleTo } from './callouts.js';
 import { createGallery } from './gallery.js';
 import { lazyImages, openLazy, loadCover } from './lazy.js';
 import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
+import { colorSweep, scatterType, flyThrough, steps, expandingCard } from './scrolly.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
 
 grain();
@@ -33,12 +35,11 @@ themeBtn.addEventListener('click', () => {
   try { localStorage.setItem('theme', t); } catch (e) { /* private mode: the choice lasts this visit */ }
   paintThemeBtn();
   shelf?.setTheme?.(t); floaters?.setTheme(t);
-  paintDusk();
+  paintPage();
 });
 
 gsap.registerPlugin(ScrollTrigger);
 const night = { '--bg': '#0b0a09', '--ink': '#ede9e3', '--hi': '#ffb46b' }, paper = { '--bg': '#ebe5da', '--ink': '#16130f', '--hi': '#b5531c' };
-let dusk = false;
 gsap.config({ force3D: 'auto' });
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -57,8 +58,7 @@ let panelV = 0, panelLast = 0, panelY = root.scrollTop;
 // scrollTop is read on scroll events, not every tick: reading it per frame forced a layout flush each time
 addEventListener('scroll', () => { panelY = root.scrollTop; }, { passive: true });
 gsap.ticker.add(() => { panelV = panelY - panelLast; panelLast = panelY; });
-const NAV_OFFSET = 60; // the contact block lands just under the nav
-const OFFSETS = { about: 0, shelf: 0, work: NAV_OFFSET, contact: NAV_OFFSET };
+const OFFSETS = { about: 0, shelf: 0, work: 0, contact: 0 };
 function goTo(id, instant = false) {
   const el = id === 'top' ? null : $(`#${id}`);
   scrollToSection(root, el, { offset: OFFSETS[id] ?? 0, instant });
@@ -85,7 +85,7 @@ $('.work__list').innerHTML = [1, 2, 3].map((t) => `<li class="work__tier"><span 
 }).join('')).join('');
 // the panel's paragraphs get screenshots set between their words; the fills then reveal the
 // pictures in reading order along with the letters
-$$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t));
+$$('.principles__list .t').forEach((el, i) => richText(el, PRINCIPLES[i].t, { chars: true, cls: 'sc' }));
 $('.about__text').setAttribute('data-plain', ''); // About reads clean, no pictures in the line
 sprinkle([$('.statement__text'), $('.about__text')], INLINE_SHOTS);
 const charsOf = (el) => [...el.querySelectorAll('.fc, .ip')];
@@ -308,21 +308,21 @@ function heroIntro() {
 }
 
 // ---------- reveals ----------
-if (reduce) { $$('[data-scr]').forEach((e) => e.classList.add('in')); $$('.ip').forEach((e) => e.classList.remove('px-on')); }
+if (reduce) { $$('[data-scr]').forEach((e) => e.classList.add('in')); $$('.ip').forEach((e) => e.classList.remove('px-on')); ScrollTrigger.create({ trigger: '.cardzone', start: 'top 24px', toggleClass: { targets: html, className: 'on-card' } }); }
 if (!reduce) {
-  fillChars.forEach((chars, el) => {
-    gsap.fromTo(chars, { opacity: 0.16 }, { opacity: 1, stagger: 0.02, ease: 'none',
-      scrollTrigger: { trigger: el, start: 'top 80%', end: 'bottom 45%', scrub: true } });
-  });
+  fillChars.forEach((chars, el) => colorSweep(el, chars));
+  $$('.principles__list .t').forEach((el) => scatterType(el, $$('.sc', el)));
+  flyThrough($('.fly'), { text: 'Step inside', letter: 9 });
+  steps($('.steps'));
+  expandingCard($('.cardzone'), $('.contact'));
   $$('[data-chars]').forEach((el) => {
     const chars = maskChars(el);
     gsap.fromTo(chars, { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: 'power3.out', stagger: 0.03,
       scrollTrigger: { trigger: el, start: 'top 85%' }, onComplete: () => chars.forEach((c) => c.parentNode.classList.add('done')) });
   });
-  $$('.principles__list li, .work__list li, .contact__links li').forEach((el) => {
+  $$('.work__list li').forEach((el) => {
     gsap.from(el, { autoAlpha: 0, y: 30, duration: 0.9, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 92%' } });
   });
-  gsap.from('.contact__big > .m > span', { yPercent: 110, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: '.contact__big', start: 'top 88%' } });
 
   // small labels tune in like a signal when they scroll into view
   $$('[data-scr]').forEach((el) => {
@@ -335,9 +335,6 @@ if (!reduce) {
   // scroll parallax: backgrounds drift slower than the page around them
   $$('[data-speed]').forEach((el) => gsap.fromTo(el, { yPercent: -+el.dataset.speed }, { yPercent: +el.dataset.speed, ease: 'none',
     scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
-
-  // one dark section: the page's paper turns to night as the index arrives, and back after it
-  ScrollTrigger.create({ trigger: '#work', start: 'top 65%', end: 'bottom 35%', onToggle: (st) => { dusk = st.isActive; paintDusk(); } });
 }
 
 const gallery = createGallery($('#gallery'), {
@@ -348,9 +345,9 @@ const gallery = createGallery($('#gallery'), {
 kinetic($('.contact__big .m > span'));
 mouseParallax(page);
 
-// the page's colours: paper by day, night in dark mode, and night while the index is on screen
-function paintDusk(animate = true) {
-  const to = dusk || html.dataset.theme === 'dark' ? night : paper;
+// the page's colours: paper by day, night in dark mode (the index is always night, in scrolly.css)
+function paintPage(animate = true) {
+  const to = html.dataset.theme === 'dark' ? night : paper;
   // Tweening the colour variables restyled and repainted the whole 8000px page on every frame of the fade, while
   // scrolling. Instead the new colours are applied once and the browser cross-fades two snapshots of the
   // page on the compositor (View Transitions). Browsers without it just switch.
@@ -359,7 +356,7 @@ function paintDusk(animate = true) {
   if (page.style.getPropertyValue('--bg') === to['--bg']) return;
   document.startViewTransition(() => { gsap.set(page, to); });
 }
-paintDusk(false);
+paintPage(false);
 
 // debug seek for screenshots: ?debug
 if (params.has('debug')) window.__debug = { openCase, sleeve, root, get shelf() { return shelf; } };
