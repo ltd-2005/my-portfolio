@@ -141,9 +141,12 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
    words (they part around it) and the siblings dim. Row height never changes. */
 .work { padding-block: 20vh 14vh; row-gap: 48px; align-items: start; }
 .work__title { grid-column: 1 / -1; }
-.work__list { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; }
+.work__list { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+.work__list > li { grid-column: 1 / -1; }
+/* Featured rows stay giant and full width; Selected and More work are smaller and sit two to a row */
+.work__list > .wr--t2, .work__list > .wr--t3 { grid-column: auto; }
 .work__list li { border-bottom: 1px solid var(--line); }
-.work__list li:first-child { border-top: 1px solid var(--line); }
+.work__list > li:first-child { border-top: 1px solid var(--line); }
 .work__list .work__tier { padding: 22px 0 14px; border-bottom: 0; }
 .tag { display: inline-block; font: 500 12px/1 var(--text); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px 5px 8px;
   border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; border-bottom-left-radius: 7px; color: var(--ink66); }
@@ -158,7 +161,9 @@ html[data-theme='dark'] .theme__i { transform: rotate(180deg); }
 .wr__pill img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .work__list button.is-on .wr__slot { width: 1.12em; }
 .work__list:has(button.is-on) button:not(.is-on) { color: var(--ink40); }
-@media (max-width: 640px) { .wr__n, .wr__k { display: none; } .work__list button { font-size: clamp(34px, 10.4vw, 60px); } }
+.work__list .wr--t2 button, .work__list .wr--t3 button { font-size: clamp(26px, 3.6vw, 56px); }
+.work__list .wr--t2 .wr__n, .work__list .wr--t3 .wr__n, .work__list .wr--t2 .wr__k, .work__list .wr--t3 .wr__k { display: none; }
+@media (max-width: 640px) { .work__list { grid-template-columns: 1fr 1fr; column-gap: 16px; } .work__list .wr--t2 button, .work__list .wr--t3 button { font-size: clamp(20px, 6vw, 30px); white-space: normal; } .wr__n, .wr__k { display: none; } .work__list button { font-size: clamp(34px, 10.4vw, 60px); } }
 @media (hover: none) { .wr__slot { display: none; } }
 canvas.px { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; z-index: 1; }
 .px-on img { visibility: hidden; }
