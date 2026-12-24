@@ -474,3 +474,7 @@ html[data-theme='light'] .static__roll { background: linear-gradient(transparent
   .gal__item:nth-child(3n) { grid-column: 1 / span 4; }
   .gal__item--end { grid-column: 1 / -1; }
 }
+
+/* the light/dark cross-fade: one snapshot dissolving into the next, no per-element restyling */
+::view-transition-group(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: cubic-bezier(.45, 0, .55, 1); mix-blend-mode: normal; }

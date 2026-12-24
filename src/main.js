@@ -339,7 +339,13 @@ mouseParallax(page);
 // the page's colours: paper by day, night in dark mode, and night while the index is on screen
 function paintDusk(animate = true) {
   const to = dusk || html.dataset.theme === 'dark' ? night : paper;
-  gsap.to(page, { ...to, duration: animate && !reduce ? 0.9 : 0, ease: 'power2.inOut', overwrite: 'auto' });
+  // Tweening the colour variables restyled and repainted the whole 8000px page on every frame of the fade, while
+  // scrolling. Instead the new colours are applied once and the browser cross-fades two snapshots of the
+  // page on the compositor (View Transitions). Browsers without it just switch.
+  gsap.killTweensOf(page);
+  if (!animate || reduce || !document.startViewTransition) { gsap.set(page, to); return; }
+  if (page.style.getPropertyValue('--bg') === to['--bg']) return;
+  document.startViewTransition(() => { gsap.set(page, to); });
 }
 paintDusk(false);
 
