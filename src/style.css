@@ -317,15 +317,6 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
   background: var(--grain) repeat, radial-gradient(80% 60% at 20% 10%, color-mix(in srgb, var(--ink) 4%, transparent), transparent 70%),
     radial-gradient(70% 50% at 85% 80%, color-mix(in srgb, var(--ink) 5%, transparent), transparent 70%); }
 html[data-theme='light'] .page { --hi: #b5531c; }
-/* The index is the one dark section on the paper theme. It carries its own night colours, so crossing it costs
-   nothing: no colour is animated on the page while you scroll (that used to restyle the whole page every frame).
-   Soft paper gradients inside its top and bottom edges stand in for the old fade. */
-html[data-theme='light'] .work { --bg: #0b0a09; --ink: #ede9e3; --hi: #ffb46b; --paper: #ebe5da;
-  --ink66: color-mix(in srgb, var(--ink) 66%, transparent); --ink40: color-mix(in srgb, var(--ink) 42%, transparent); --line: color-mix(in srgb, var(--ink) 14%, transparent);
-  position: relative; isolation: isolate; background: var(--bg); color: var(--ink); }
-html[data-theme='light'] .work::before, html[data-theme='light'] .work::after { content: ''; position: absolute; left: 0; right: 0; height: 16vh; z-index: -1; pointer-events: none; }
-html[data-theme='light'] .work::before { top: 0; background: linear-gradient(to bottom, var(--paper), transparent); }
-html[data-theme='light'] .work::after { bottom: 0; background: linear-gradient(to top, var(--paper), transparent); }
 #shelf { scroll-margin-top: 0; }
 
 /* ---------- display face for every headline (font pairing set on <html data-font>) ---------- */
