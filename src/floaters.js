@@ -12,14 +12,14 @@
 //  - one hidden renderer draws them in turn at their own size and copies the result across; geometry is
 //    built once per kind and materials are shared
 //  - at most one object is redrawn per frame, taking turns, less often if frames run long;
+//    and hardly at all while the page is moving on a machine that is already struggling;
 //    with none on screen the loop stops until the next scroll
 //  - positions are measured when the layout changes, never per frame; a frame reads a cached scroll offset
 //  - nothing is drawn under an open project or in a hidden tab
 //  - models are built and shaders compiled one at a time in idle moments, before they are needed
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { buildModel, createMaterials } from './floater-models.js';
+import { buildModel, createMaterials, studio } from './floater-models.js';
 
 // sel: the section; at: how far down it (0 to 1); x: where across the page (0 to 1); size: diameter in
 // px on a desktop; depth: how much faster (over 1) or slower than the page it moves; pose: resting turn
@@ -43,7 +43,7 @@ const KEEP_OUT = '#shelf, .fly, .steps, .cardzone, .mq';
 const BOB = 9, FOV = 26, PAD = 1.08; // PAD: air around an object in its canvas, for the pop's overshoot
 const nextIdle = () => new Promise((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 60)));
 
-export async function createFloaters({ tier, theme = 'light', paused = () => false, reduce = false }) {
+export async function createFloaters({ tier, baked, theme = 'light', paused = () => false, reduce = false }) {
   const page = document.getElementById('page');
   const layer = document.createElement('div');
   layer.className = 'floaters'; layer.setAttribute('aria-hidden', 'true');
@@ -52,12 +52,20 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 20);
   camera.position.z = PAD / Math.sin((FOV * Math.PI) / 360); // a model of radius 1 just fits
-  // the shelf's light: a warm key behind and to the left, a cool rim from the right, a soft fill in front
+  // the shelf's light: a warm key behind and to the left, a cool rim from the right, and a soft raking
+  // light from the upper left in front, which also casts the shadows parts throw on each other
   const key = new THREE.DirectionalLight(0xffd9ae, 2.6); key.position.set(-4, 5, -2.5);
-  const rim = new THREE.DirectionalLight(0x9fb6f0, 1.3); rim.position.set(4, 1.5, -2);
-  const fill = new THREE.DirectionalLight(0xfff1e0, 1.7); fill.position.set(-2.5, 3, 7);
+  const rim = new THREE.DirectionalLight(0x9fb6f0, 1.5); rim.position.set(4, 1.5, -2);
+  const fill = new THREE.DirectionalLight(0xfff1e0, 2); fill.position.set(-3.4, 4.6, 5);
   scene.add(key, rim, fill);
-  const mats = createMaterials();
+  const fine = tier.level >= 2;
+  if (fine) {
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    fill.castShadow = true; fill.shadow.mapSize.set(768, 768); fill.shadow.radius = 3; fill.shadow.bias = -0.0008; fill.shadow.normalBias = 0.008;
+    Object.assign(fill.shadow.camera, { left: -1.05, right: 1.05, top: 1.05, bottom: -1.05, near: 5.5, far: 9.5 }); // every object is drawn at radius 1
+  }
+  const surf = (await baked)?.surf || null;
+  const mats = createMaterials(surf, fine ? 1024 : 512);
 
   const list = PLACES.map((p, i) => {
     const group = new THREE.Group(); group.visible = false; scene.add(group);
@@ -66,7 +74,9 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
   });
 
   // ---------- placing ----------
-  let vw = 0, vh = 0, dpr = tier.dpr;
+  // they are small, so they can afford more pixels than the shelf: at least 1.5 per CSS pixel, up to 2
+  const sharp = fine ? Math.min(2, Math.max(1.5, devicePixelRatio || 1)) : tier.dpr;
+  let vw = 0, vh = 0, dpr = sharp;
   // boxes nothing may float over, in page coordinates
   function obstacles() {
     const out = [], sy = scrollY, add = (r, px = 0, py = 0) => { if (r.width > 1 && r.height > 1) out.push([r.left - px, r.top + sy - py, r.right + px, r.bottom + sy + py]); };
@@ -131,7 +141,7 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
   }
 
   // ---------- drawing ----------
-  let raf = 0, last = 0, avg = 16, long = 0, every = 2, scroll = scrollY, lastScroll = scroll, lean = 0, live = 0, ready = false;
+  let raf = 0, last = 0, avg = 16, cost = 16, drew = false, long = 0, every = 2, scroll = scrollY, lastScroll = scroll, lean = 0, live = 0, ready = false;
   function draw(p, t) {
     const n = Math.min(side, Math.round(p.d * PAD * dpr)), f = reduce ? 0 : 1, a = p.appear;
     if (p.el.width !== n) p.el.width = p.el.height = n; else p.ctx.clearRect(0, 0, n, n);
@@ -147,7 +157,8 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
     raf = 0;
     if (!ready || document.hidden || paused()) { last = 0; return; }
     const gap = last ? now - last : 16, dt = Math.min(gap / 1000, 0.05), t = now / 1000; last = now;
-    lean += (Math.max(-1, Math.min(1, (scroll - lastScroll) / 90)) - lean) * Math.min(1, dt * 7); lastScroll = scroll;
+    if (drew) { cost += (Math.min(gap, 100) - cost) * 0.25; drew = false; } // how long a frame with a redraw in it takes
+    lean += (Math.max(-1, Math.min(1, (scroll - lastScroll) / 90)) - lean) * Math.min(1, dt * 7); const before = lastScroll; lastScroll = scroll;
     live = 0; let next = null; // the one object to redraw: whichever has waited longest
     for (const p of list) {
       const y = p.docY - scroll - vh / 2, on = !!(p.ok && p.model) && Math.abs(y) < vh / 2 + p.d; // y: distance below the middle of the screen
@@ -156,12 +167,17 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
       live++;
       if (!p.shown && y < vh * 0.44) { p.shown = p.stale = true; if (reduce) p.appear = 1; else gsap.to(p, { appear: 1, duration: 1.3, ease: 'back.out(1.35)' }); }
       p.el.style.transform = `translate3d(0,${(y * (p.drift - 1) + (reduce ? 0 : Math.sin(t * p.rate * 2 + p.seed) * BOB)).toFixed(2)}px,0)`;
-      if (p.shown && (!next || p.age > next.age)) next = p;
+      if (p.shown && (!next || p.age + (p.appear < 1 ? 6 : 0) > next.age)) next = p; // one popping in goes first
       p.age++;
     }
     if (!live) { last = 0; return; }
     if (reduce) list.forEach((p) => { if (p.on && p.shown && p.stale) draw(p, t); });
-    else if (next && (next.age >= every || next.stale)) draw(next, t);
+    else if (next) {
+      // while the page is moving, and redraws have been costing this machine frames, the turning can
+      // wait: scrolling comes first
+      const wait = Math.abs(scroll - before) > 1 && cost > 22 ? 24 : every;
+      if (next.stale || next.age >= wait || (next.appear < 1 && next.age >= every)) { draw(next, t); drew = true; }
+    }
     // sustained long frames: redraw less often first, then at a lower resolution
     avg += (Math.min(gap, 100) - avg) * 0.06;
     long = avg > 28 ? long + 1 : 0;
@@ -171,29 +187,29 @@ export async function createFloaters({ tier, theme = 'light', paused = () => fal
   function wake() { if (!raf && ready) raf = requestAnimationFrame(frame); }
   function setTheme(t) {
     const d = t === 'dark';
-    scene.environmentIntensity = d ? 0.5 : 0.75; fill.intensity = d ? 1.3 : 1.7; mats.discK.value = d ? 0.85 : 1;
+    scene.environmentIntensity = d ? 0.62 : 0.95; fill.intensity = d ? 2 : 2.7; mats.discK.value = d ? 0.85 : 1; mats.edge.value.setHex(d ? 0xb4c4cc : 0x5c6c74);
     list.forEach((p) => { p.stale = true; }); wake();
   }
 
   // ---------- setting up, a piece at a time ----------
   await nextIdle();
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(studio(), 0.04).texture; pm.dispose();
   setTheme(theme); resize();
   const models = {};
   for (const kind of new Set(list.map((p) => p.kind))) {
     await nextIdle();
     const model = (models[kind] = buildModel(kind));
     const mine = list.filter((p) => p.kind === kind);
-    mine.forEach((p) => model.parts.forEach(({ slot, geo }) => { const o = new THREE.Mesh(geo, mats.get(slot, p.tone)); if (slot === 'glass') o.renderOrder = 2; p.group.add(o); }));
+    mine.forEach((p) => model.parts.forEach(({ slot, geo, print }) => { const o = new THREE.Mesh(geo, mats.get(slot, p.tone, print)); if (slot === 'glass') o.renderOrder = 2; else if (fine) o.castShadow = o.receiveShadow = true; p.group.add(o); }));
     await nextIdle();
     await renderer.compileAsync(mine[0].group, camera, scene);
-    mine.forEach((p) => { p.model = model; });
+    await nextIdle();
+    // a speck-sized draw uploads this kind now, on its own, not in the middle of a scroll
+    renderer.setViewport(0, 0, 1, 1);
+    mine.forEach((p) => { p.group.visible = true; p.group.scale.setScalar(1e-4); });
+    renderer.render(scene, camera);
+    mine.forEach((p) => { p.group.visible = false; p.model = model; });
   }
-  await nextIdle();
-  // one speck-sized draw uploads every geometry now, not in the middle of a scroll
-  list.forEach((p) => { p.group.visible = true; p.group.scale.setScalar(1e-4); });
-  renderer.render(scene, camera);
-  list.forEach((p) => { p.group.visible = false; });
   page.append(layer); ready = true; place();
   addEventListener('scroll', () => { scroll = scrollY; wake(); }, { passive: true });
   addEventListener('resize', () => { resize(); later(); });

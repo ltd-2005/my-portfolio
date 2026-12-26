@@ -184,7 +184,7 @@ new IntersectionObserver(([e]) => { if (e.isIntersecting) { leadSeen = true; try
 // with the shelf for the first view (?floaters=0 leaves them out)
 function bootFloaters() {
   if (params.get('floaters') === '0' || tier.level === 0) return;
-  const go = () => import('./floaters.js').then(({ createFloaters }) => createFloaters({ tier, theme: html.dataset.theme, reduce, paused: () => sleeve.open })).then((f) => {
+  const go = () => import('./floaters.js').then(({ createFloaters }) => createFloaters({ tier, baked, theme: html.dataset.theme, reduce, paused: () => sleeve.open })).then((f) => {
     floaters = f; f.setTheme(html.dataset.theme);
     window.__floaters = floaters;
   }).catch((e) => console.warn('floating objects unavailable', e));
