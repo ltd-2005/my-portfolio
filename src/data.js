@@ -39,6 +39,9 @@ export const CHANNELS = [
   { tier: 1, name: 'Honk', slug: 'honk', url: 'https://ltd-2005.github.io/honk/', place: 'Pondbury', kind: 'Burger drive-thru', tone: '#f0371e',
     blurb: 'A drive-thru chain run by a goose. You scroll down a road that turns from burgers to fries to fizz, fill a cup one flavour at a time, and hold a button to honk your order in.',
     shots: [1, 2, 3].map((k) => `shots/honk-${k}.webp`) },
+  { tier: 1, name: 'Cordelva', slug: 'cordelva', url: 'https://ltd-2005.github.io/cordelva/', place: 'Puna Irel', kind: 'Instant coffee', tone: '#b5411d',
+    blurb: 'Instant coffee frozen by mountain nights and dried by mountain sun. A 3D sachet tears open and tips its crystals into a cup as you scroll, and the forty seconds count up behind it.',
+    shots: [1, 2, 3].map((k) => `shots/cordelva-${k}.webp`) },
   { tier: 2, name: 'Saltline', slug: 'saltline', url: 'https://ltd-2005.github.io/saltline/', place: 'West Oakland, CA', kind: 'Recording studio', tone: '#e0542a',
     blurb: 'A recording and mastering studio in a 1924 spice mill. Type any letter to play the room, and ASCII art draws the microphones.',
     shots: [1, 2, 3].map((k) => `shots/saltline-${k}.webp`) },
@@ -88,7 +91,7 @@ export const INLINE_SHOTS = INLINE_FROM.map((n) => {
 
 // the gallery: one best frame from each Featured site (shown first, and bigger) and then from five
 // Selected sites. [slug, shot number]. Frames are shown whole, never cropped.
-export const GALLERY = [['hillside-garage', 1], ['valcourt', 1], ['blumeberg', 2], ['sillnridge', 1], ['hojvind', 1], ['honk', 1], ['saltline', 1], ['rute', 1], ['elbtonwerk', 1], ['havenlicht', 1], ['rincon-74', 1]];
+export const GALLERY = [['hillside-garage', 1], ['valcourt', 1], ['blumeberg', 2], ['sillnridge', 1], ['hojvind', 1], ['honk', 1], ['cordelva', 1], ['saltline', 1], ['rute', 1], ['elbtonwerk', 1], ['havenlicht', 1], ['rincon-74', 1]];
 
 export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic type', 'Smooth scroll'];
 export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];
