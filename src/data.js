@@ -78,6 +78,9 @@ export const CHANNELS = [
   { tier: 3, name: 'Seien', slug: 'seien-house', url: 'https://ltd-2005.github.io/seien-house/', place: 'Kurotani Bay', kind: 'Teahouse', tone: '#5f8a6c',
     blurb: 'Three quiet courtyard teahouses for flannel-drip coffee, stone-milled tea and seasonal wagashi.',
     shots: [1, 2, 3].map((k) => `shots/seien-house-${k}.webp`) },
+  { tier: 3, name: 'Saintebrume', slug: 'saintebrume', url: 'https://ltd-2005.github.io/saintebrume/', place: 'Opal Coast, France', kind: 'National park', tone: '#4c7a7c',
+    blurb: 'A national park of chalk cliffs, dunes, salt marsh and seal banks, told as a report in six chapters. Photos sit in arches, leaves and pebbles, big survey figures count up beside them, and the page ends on a sunset over the bay.',
+    shots: [1, 2, 3].map((k) => `shots/saintebrume-${k}.webp`) },
 ];
 
 export const STATEMENT = 'I design and build websites that move like _film_. Each one starts from a reference I study closely, and I keep tuning until _it is smooth enough that you forget how heavy it is._';

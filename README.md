@@ -4,7 +4,7 @@
 
 This is my design portfolio. It is one page. It opens on a shelf of CD jewel cases rising out of the dark, one for every website I've built. The case in front opens its lid and slides its disc out, and hand-drawn notes point at the details: the catalogue number, the live-site sticker, the disc, the spine. Click the case and it spins off into the dark, and the project's page opens where it stood, with screenshots and a button to the real site.
 
-Nineteen sites sit on the shelf, in three groups. Hillside Garage, Valcourt, Blumeberg, Sill & Ridge, Højvind, Honk, Cordelva and Fålla are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht, Rincón 74 and Chalamera come next, then Île Sérène, Halvard Studio, Hollowmere, Lampblack and Seien. Below the shelf come a short about, the full work list, how I work and contact details. Shelf, About and Contact in the top bar scroll to each part.
+Twenty sites sit on the shelf, in three groups. Hillside Garage, Valcourt, Blumeberg, Sill & Ridge, Højvind, Honk, Cordelva and Fålla are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht, Rincón 74 and Chalamera come next, then Île Sérène, Halvard Studio, Hollowmere, Lampblack, Seien and Saintebrume. Below the shelf come a short about, the full work list, how I work and contact details. Shelf, About and Contact in the top bar scroll to each part.
 
 ## Browsing
 
