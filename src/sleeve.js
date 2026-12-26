@@ -3,7 +3,7 @@
 import gsap from 'gsap';
 import { TIERS } from './data.js';
 import SIZES from './shot-sizes.json';
-import { scrambleTo, scribblePath } from './callouts.js';
+import { scrambleTo } from './scramble.js';
 import { richText, createMarquee, mouseParallax, staticBurst } from './fx.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

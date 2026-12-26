@@ -8,7 +8,7 @@ const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor
 await p.addInitScript((t) => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); localStorage.setItem('theme', t); }, process.env.THEME || 'dark');
 p.on('pageerror', (e) => console.log('pageerror:', e.message));
 await p.goto(url); await p.waitForTimeout(10000);
-await p.addStyleTag({ content: '.hero__title,.callouts,.hero__foot,.nav,.static,.fps{display:none!important}' });
+await p.addStyleTag({ content: '.hero__title,.hero__foot,.nav,.static,.fps{display:none!important}' });
 const poses = JSON.parse(process.env.POSES || '[[-0.17,-0.14,3.2],[-0.1,-0.2,2.2],[-0.25,-0.08,1.6],[0.15,-0.25,2.6]]');
 for (let i = 0; i < poses.length; i++) {
   await p.evaluate(([yaw, pitch, dist]) => {

@@ -4,7 +4,7 @@
 
 This is my design portfolio. It is one page. It opens on a shelf of CD jewel cases rising out of the dark, one for every website I've built. The case in front opens its lid and slides its disc out, and hand-drawn notes point at the details: the catalogue number, the live-site sticker, the disc, the spine. Click the case and it spins off into the dark, and the project's page opens where it stood, with screenshots and a button to the real site.
 
-Seventeen sites sit on the shelf, in three groups. Hillside Garage, Valcourt, Blumeberg, Sill & Ridge, Højvind and Honk are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht, Rincón 74, Chalamera and Île Sérène come next, then Halvard Studio, Hollowmere, Lampblack and Seien. Below the shelf come a short about, the full work list, how I work and contact details. Shelf, About and Contact in the top bar scroll to each part.
+Eighteen sites sit on the shelf, in three groups. Hillside Garage, Valcourt, Blumeberg, Sill & Ridge, Højvind, Honk and Cordelva are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht, Rincón 74, Chalamera and Île Sérène come next, then Halvard Studio, Hollowmere, Lampblack and Seien. Below the shelf come a short about, the full work list, how I work and contact details. Shelf, About and Contact in the top bar scroll to each part.
 
 ## Browsing
 
@@ -31,5 +31,5 @@ npm run dev
 
 All the copy and the site list are in `src/data.js`. To add a site, give it an entry there with its group, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg`. The first becomes the booklet cover and the second the disc label. Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
 
-The shelf and the cases are in `src/cds.js`, the notes that point at the front case are in `src/callouts.js`, and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.
+The shelf and the cases are in `src/cds.js` and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.
 
