@@ -8,7 +8,7 @@ import { createSleeve } from './sleeve.js';
 import { createScrollbar } from './scrollbar.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
-import { createCallouts, scrambleTo } from './callouts.js';
+import { scrambleTo } from './scramble.js';
 import { createGallery } from './gallery.js';
 import { lazyImages, openLazy, loadCover } from './lazy.js';
 import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
@@ -115,7 +115,7 @@ $('[data-count]').textContent = CHANNELS.length;
 const primeCovers = () => [0, 1, CHANNELS.length - 1, 2, CHANNELS.length - 2].forEach((i) => loadCover(CHANNELS[i].shots[0]));
 
 // ---------- the shelf of cases ----------
-let shelf = null, callouts = null, floaters = null;
+let shelf = null, floaters = null;
 const cursor = createCursor();
 
 function setSpec(i, animate = true) {
@@ -146,12 +146,10 @@ async function bootShelf() {
     const { createShelf } = await import('./cds.js'); primeCovers();
     shelf = await createShelf({
       canvas: $('.hero__canvas'), items: CHANNELS, tier, baked, theme: html.dataset.theme, onReady: heroReady, idle: gateP,
-      onFocus: (i) => { callouts?.hide(); setSpec(i); },
-      onSettle: (i) => { if (!sleeve.open && !shelf.locked) callouts?.show(i); },
+      onFocus: (i) => setSpec(i),
       onPick: (i) => openCase(i),
-      onHover: (i) => { callouts?.hover(i); cursor.setCase(i >= 0); },
+      onHover: (i) => cursor.setCase(i >= 0),
     });
-    callouts = createCallouts({ root: $('.callouts'), shelf, items: CHANNELS, tiers: TIERS, avoidEl: $('.hero__foot'), specEl: $('.hero__foot .spec') });
     window.__shelf = shelf;
   } catch (e) {
     console.warn('3D unavailable, showing the page without it', e);
@@ -211,7 +209,7 @@ function openCase(i = shelf ? shelf.index : 0) {
   opening = true;
   // the same full-screen swipe as moving between projects; the shelf stops drawing once covered
   const wipe = () => {
-    callouts?.hide(true); shelf?.lock(true);
+    shelf?.lock(true);
     sleeve.show(i, () => { opening = false; shelf?.pause(); });
   };
   if (shelf && shelf.index !== i) {

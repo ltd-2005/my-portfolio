@@ -1,4 +1,4 @@
-// Hover scribble on a side case, then the next case peeking at the end of a project page:
+// A side case hovered, then the next case peeking at the end of a project page:
 // node scripts/hover-next.mjs <url> <outPrefix> [w] [h]
 import { chromium } from 'playwright';
 const [url, out, w = 1440, h = 900] = process.argv.slice(2);

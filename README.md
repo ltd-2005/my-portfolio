@@ -31,5 +31,5 @@ npm run dev
 
 All the copy and the site list are in `src/data.js`. To add a site, give it an entry there with its group, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg`. The first becomes the booklet cover and the second the disc label. Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
 
-The shelf and the cases are in `src/cds.js`, the notes that point at the front case are in `src/callouts.js`, and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.
+The shelf and the cases are in `src/cds.js` and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.
 
