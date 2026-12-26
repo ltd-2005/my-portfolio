@@ -221,7 +221,9 @@ export function kinetic(el) {
     });
     if (moving) raf = requestAnimationFrame(draw);
   };
-  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });
+  let seen = false; // letters off screen neither measure nor redraw themselves
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(el);
+  addEventListener('pointermove', (e) => { if (!seen) return; mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(draw); }, { passive: true });
   document.addEventListener('pointerleave', () => { mx = my = -1e4; if (!raf) raf = requestAnimationFrame(draw); });
 }
 
@@ -230,10 +232,18 @@ export function mouseParallax(root) {
   if (!fine || reduce) return;
   const qt = new WeakMap();   // elements can come and go (the project page re-renders), so look them up live
   const get = (el) => { let o = qt.get(el); if (!o) { o = { x: gsap.quickTo(el, 'x', { duration: 0.9, ease: 'power3.out' }), y: gsap.quickTo(el, 'y', { duration: 0.9, ease: 'power3.out' }) }; qt.set(el, o); } return o; };
-  root.addEventListener('pointermove', (e) => {
-    const nx = e.clientX / innerWidth - 0.5, ny = e.clientY / innerHeight - 0.5;
-    root.querySelectorAll('[data-depth]').forEach((el) => { const d = +el.dataset.depth, o = get(el); o.x(-nx * d); o.y(-ny * d); });
-  }, { passive: true });
+  // once per frame, and only what is on screen: a mouse can report several moves a frame
+  const near = new WeakMap(), io = new IntersectionObserver((es) => es.forEach((e) => near.set(e.target, e.isIntersecting)), { rootMargin: '100px' });
+  let mx = 0, my = 0, raf = 0;
+  const move = () => {
+    raf = 0; const nx = mx / innerWidth - 0.5, ny = my / innerHeight - 0.5;
+    root.querySelectorAll('[data-depth]').forEach((el) => {
+      if (!near.has(el)) { near.set(el, true); io.observe(el); }
+      if (!near.get(el)) return;
+      const d = +el.dataset.depth, o = get(el); o.x(-nx * d); o.y(-ny * d);
+    });
+  };
+  root.addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; raf ||= requestAnimationFrame(move); }, { passive: true });
 }
 
 // ---------- fps: a small frames-per-second reading in the bottom-right corner ----------

@@ -57,6 +57,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .m { display: inline-block; overflow: hidden; vertical-align: top; padding: .22em .14em; margin: -.22em -.14em; }
 .m.done { overflow: visible; }
 .m > * { display: inline-block; will-change: transform; }
+.m.done > * { will-change: auto; } /* a letter that has landed gives its layer back */
 
 /* welcome */
 #welcome { transition: opacity .7s ease; }

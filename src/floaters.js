@@ -42,6 +42,15 @@ const PLACES = [
 const KEEP_OUT = '#shelf, .fly, .steps, .cardzone, .mq';
 const BOB = 9, FOV = 26, PAD = 1.08; // PAD: air around an object in its canvas, for the pop's overshoot
 const nextIdle = () => new Promise((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 400 }) : setTimeout(r, 60)));
+// Building a model takes a noticeable bite out of a frame, so it waits for a pause in the scrolling and
+// typing (but never more than a second and a half, or a steady scroller would never see the objects).
+let busyAt = -1e4;
+['wheel', 'touchmove', 'keydown', 'pointerdown', 'scroll'].forEach((k) => addEventListener(k, () => { busyAt = performance.now(); }, { passive: true, capture: true }));
+async function quiet() {
+  const from = performance.now();
+  while (performance.now() - busyAt < 350 && performance.now() - from < 1500) await new Promise((r) => setTimeout(r, 60));
+  await nextIdle();
+}
 
 export async function createFloaters({ tier, baked, theme = 'light', paused = () => false, reduce = false }) {
   const page = document.getElementById('page');
@@ -49,6 +58,9 @@ export async function createFloaters({ tier, baked, theme = 'light', paused = ()
   layer.className = 'floaters'; layer.setAttribute('aria-hidden', 'true');
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  // nearest first, so parts hidden behind others are never shaded (see cds.js)
+  renderer.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 20);
   camera.position.z = PAD / Math.sin((FOV * Math.PI) / 360); // a model of radius 1 just fits
@@ -197,13 +209,13 @@ export async function createFloaters({ tier, baked, theme = 'light', paused = ()
   setTheme(theme); resize();
   const models = {};
   for (const kind of new Set(list.map((p) => p.kind))) {
-    await nextIdle();
+    await quiet();
     const model = (models[kind] = buildModel(kind));
     const mine = list.filter((p) => p.kind === kind);
     mine.forEach((p) => model.parts.forEach(({ slot, geo, print }) => { const o = new THREE.Mesh(geo, mats.get(slot, p.tone, print)); if (slot === 'glass') o.renderOrder = 2; else if (fine) o.castShadow = o.receiveShadow = true; p.group.add(o); }));
     await nextIdle();
     await renderer.compileAsync(mine[0].group, camera, scene);
-    await nextIdle();
+    await quiet();
     // a speck-sized draw uploads this kind now, on its own, not in the middle of a scroll
     renderer.setViewport(0, 0, 1, 1);
     mine.forEach((p) => { p.group.visible = true; p.group.scale.setScalar(1e-4); });
