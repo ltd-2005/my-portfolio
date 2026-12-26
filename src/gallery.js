@@ -7,22 +7,26 @@ import gsap from 'gsap';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // A hand-placed "random" scatter (fixed, so every visit is the same and nothing jumps on resize):
-// first column, column span (of 12), row, and a drop below the row's top in vh. Rows are left
-// uneven on purpose, some with two cards and some with one.
-const SCATTER = [[1, 6, 1, 0], [8, 4, 1, 12], [5, 5, 2, 2], [1, 4, 3, 6], [7, 6, 3, 0], [2, 5, 4, 4], [8, 4, 4, 14], [4, 5, 5, 0]];
+// first column, column span (of 12), row, and a drop below the row's top in vh. Featured sites come
+// first and are big (5 to 8 columns); the rest follow, small (3 to 4 columns). Rows are left uneven
+// on purpose, some with two cards and some with one.
+const FEATURED = [[1, 7, 1, 0], [8, 5, 1, 12], [4, 7, 2, 0], [1, 6, 3, 0], [7, 6, 3, 10], [3, 7, 4, 0]];
+const REST = [[1, 4, 5, 0], [6, 3, 5, 10], [10, 3, 5, 2], [3, 4, 6, 4], [8, 4, 6, 0]];
+const END_ROW = 7;
 const ARROW = '<svg class="gal__arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 20h29M23 8l12 12-12 12"/></svg>';
 
 export function createGallery(host, { items, reduce, onOpen, onAll }) {
+  const nFeat = items.filter((it) => it.feat).length;
   host.innerHTML = `<div class="gal__head grid">
       <h2 class="gal__title" aria-label="Frames from the sites I am proudest of"><span class="m" aria-hidden="true"><span>Frames from the</span></span><br><span class="m" aria-hidden="true"><span><span class="em-b em-a">sites</span> I am <span class="em-b">proudest</span> of</span></span></h2>
-      <p class="gal__lede">One frame from each of eight sites, <b>whole and uncropped</b>. Hover a card to open it up, click to read the project.</p>
+      <p class="gal__lede">The <b>featured sites</b> come first and biggest, then five more. Every frame is shown <b>whole and uncropped</b>. Hover a card to open it up, click to read the project.</p>
     </div>
-    <ul class="gal__field grid">${items.map((it, k) => { const [c, sp, r, dy] = SCATTER[k % SCATTER.length]; return `<li class="gal__item" style="--c:${c};--sp:${sp};--r:${r};--dy:${dy}vh">
+    <ul class="gal__field grid">${items.map((it, k) => { const [c, sp, r, dy] = (it.feat ? FEATURED[k % FEATURED.length] : REST[(k - nFeat) % REST.length]); return `<li class="gal__item${it.feat ? ' gal__item--f' : ''}" style="--c:${c};--sp:${sp};--r:${r};--dy:${dy}vh">
         <button type="button" class="gal__card" data-depth-g="${[9, 14, 19][k % 3]}" aria-label="Open ${esc(it.name)}">
-          <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img data-src="${esc(it.sm)}" data-srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 80vw, 45vw" alt="" width="${it.w}" height="${it.h}" decoding="async"></span>
+          <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img data-src="${esc(it.sm)}" data-srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 90vw, ${it.feat ? 58 : 32}vw" alt="" width="${it.w}" height="${it.h}" decoding="async"></span>
           <span class="gal__cap"><b>${esc(it.name)}</b><span>${esc(it.kind)}</span></span>
         </button></li>`; }).join('')}
-      <li class="gal__item gal__item--end"><button type="button" class="gal__card gal__card--end"><span class="gal__all">All the work</span>${ARROW}</button></li>
+      <li class="gal__item gal__item--end" style="--r:${END_ROW}"><button type="button" class="gal__card gal__card--end"><span class="gal__all">All the work</span>${ARROW}</button></li>
     </ul>`;
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
   $$('.gal__card:not(.gal__card--end)').forEach((b, k) => b.addEventListener('click', () => onOpen(items[k].i)));

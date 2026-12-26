@@ -86,9 +86,9 @@ export const INLINE_SHOTS = INLINE_FROM.map((n) => {
   return { src: `shots/${n}-sm.webp`, rw, rh };
 });
 
-// the gallery: one best frame from each of the eight featured and selected sites, in the order they
-// sit along the track. [slug, shot number]. Frames are shown whole, never cropped.
-export const GALLERY = [['hillside-garage', 1], ['valcourt', 1], ['blumeberg', 2], ['saltline', 1], ['rute', 1], ['elbtonwerk', 1], ['havenlicht', 1], ['rincon-74', 1]];
+// the gallery: one best frame from each Featured site (shown first, and bigger) and then from five
+// Selected sites. [slug, shot number]. Frames are shown whole, never cropped.
+export const GALLERY = [['hillside-garage', 1], ['valcourt', 1], ['blumeberg', 2], ['sillnridge', 1], ['hojvind', 1], ['honk', 1], ['saltline', 1], ['rute', 1], ['elbtonwerk', 1], ['havenlicht', 1], ['rincon-74', 1]];
 
 export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic type', 'Smooth scroll'];
 export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];
