@@ -10,9 +10,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 // first column, column span (of 12), row, and a drop below the row's top in vh. Featured sites come
 // first and are big (5 to 8 columns); the rest follow, small (3 to 4 columns). Rows are left uneven
 // on purpose, some with two cards and some with one.
-const FEATURED = [[1, 7, 1, 0], [8, 5, 1, 12], [4, 7, 2, 0], [1, 6, 3, 0], [7, 6, 3, 10], [1, 5, 4, 10], [6, 7, 4, 0]];
-const REST = [[1, 4, 5, 0], [6, 3, 5, 10], [10, 3, 5, 2], [3, 4, 6, 4], [8, 4, 6, 0]];
-const END_ROW = 7;
+const FEATURED = [[1, 7, 1, 0], [8, 5, 1, 12], [4, 7, 2, 0], [1, 6, 3, 0], [7, 6, 3, 10], [1, 5, 4, 10], [6, 7, 4, 0], [2, 7, 5, 0]];
+const REST = [[1, 4, 6, 0], [6, 3, 6, 10], [10, 3, 6, 2], [3, 4, 7, 4], [8, 4, 7, 0]];
+const END_ROW = 8;
 const ARROW = '<svg class="gal__arrow" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 20h29M23 8l12 12-12 12"/></svg>';
 
 export function createGallery(host, { items, reduce, onOpen, onAll }) {
