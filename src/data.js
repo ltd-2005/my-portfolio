@@ -2,7 +2,7 @@ import SHOT_SIZES from './shot-sizes.json';
 // All copy lives here. Placeholder values are marked PLACEHOLDER until the real ones arrive.
 export const PROFILE = {
   hello: 'Hi, I’m',                  // the greeting between the shelf and the introduction...
-  name: 'Ken',                       // ...ends in the name (a full stop is added), in the accent colour
+  name: 'Đạt',                       // ...ends in the name (a full stop is added), in the accent colour
   title: 'Web designer & developer', // PLACEHOLDER
   heroBack: 'MY',                    // word behind the shelf (upper left)
   heroFront: 'WORKS',                // word in front of the shelf (lower right)
