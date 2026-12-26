@@ -449,7 +449,7 @@ html[data-theme='light'] .static__roll { background: linear-gradient(transparent
 .gal__field { list-style: none; margin: 8vh 0 0; padding-block: 0; row-gap: 11vh; align-items: start; grid-template-columns: repeat(12, minmax(0, 1fr)); }
 .gal__item { grid-column: var(--c) / span var(--sp); grid-row: var(--r); margin-top: var(--dy); position: relative; }
 .gal__item:hover { z-index: 2; }
-.gal__item--end { grid-column: 8 / span 4; grid-row: 6; align-self: center; }
+.gal__item--end { grid-column: 8 / span 4; grid-row: var(--r); align-self: center; }
 .gal__card { display: block; width: 100%; text-align: left; color: var(--ink); }
 .gal__frame { position: relative; display: block; aspect-ratio: var(--ar); border-radius: 6px; overflow: hidden; background: var(--bg2); outline: 1px solid var(--line); outline-offset: -1px;
   transform-origin: 50% 50%; transition: transform 1s cubic-bezier(.23, 1, .32, 1), opacity .5s ease; }
@@ -476,6 +476,7 @@ html[data-theme='light'] .static__roll { background: linear-gradient(transparent
   .gal__item:nth-child(3n + 1) { grid-column: 1 / span 5; }
   .gal__item:nth-child(3n + 2) { grid-column: 2 / span 5; }
   .gal__item:nth-child(3n) { grid-column: 1 / span 4; }
+  .gal__item--f { grid-column: 1 / -1 !important; }
   .gal__item--end { grid-column: 1 / -1; }
 }
 

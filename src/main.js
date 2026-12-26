@@ -341,7 +341,7 @@ if (!reduce) {
 }
 
 const gallery = createGallery($('#gallery'), {
-  items: GALLERY.map(([slug, n]) => { const i = CHANNELS.findIndex((c) => c.slug === slug), c = CHANNELS[i], f = `shots/${slug}-${n}`; return { i, name: c.name, kind: c.kind, place: c.place, src: `${f}.webp`, sm: `${f}-sm.webp`, w: SHOT_SIZES[`${f}.webp`][0], h: SHOT_SIZES[`${f}.webp`][1] }; }),
+  items: GALLERY.map(([slug, n]) => { const i = CHANNELS.findIndex((c) => c.slug === slug), c = CHANNELS[i], f = `shots/${slug}-${n}`; return { i, feat: c.tier === 1, name: c.name, kind: c.kind, place: c.place, src: `${f}.webp`, sm: `${f}-sm.webp`, w: SHOT_SIZES[`${f}.webp`][0], h: SHOT_SIZES[`${f}.webp`][1] }; }),
   reduce, onOpen: (i) => openCase(i), onAll: () => goTo('work'),
 });
 
