@@ -3,6 +3,8 @@
 @import '@fontsource-variable/archivo/wdth.css';
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/inter-tight';
+/* Instrument Serif stops short of Vietnamese: ạ is drawn from its own a and full stop (scripts/viet-font.py) */
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url('./assets/instrument-serif-viet.woff2') format('woff2'); unicode-range: U+1EA0-1EA1; }
 
 :root {
   --grain: var(--grain-d, none); --stripe: rgba(237,233,227,.008); --glow: #15120f; --vig: rgba(0,0,0,.72);
