@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My works</title>
+<meta name="description" content="My works: a shelf of CD cases, one for every website.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ebe5da" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ltd-2005.github.io/my-portfolio/">
+<!-- link previews; the card is made by scripts/og-image.mjs. Chat apps cache previews: bump ?v= after changing it -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="My works">
+<meta property="og:title" content="My works">
+<meta property="og:description" content="A shelf of CD cases, one for every website. Pick one up to see the project.">
+<meta property="og:url" content="https://ltd-2005.github.io/my-portfolio/">
+<meta property="og:image" content="https://ltd-2005.github.io/my-portfolio/og.jpg?v=1">
+<meta property="og:image:secure_url" content="https://ltd-2005.github.io/my-portfolio/og.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MY WORKS in a large serif on warm paper, with five CD cases fanned out showing website covers.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="My works">
+<meta name="twitter:description" content="A shelf of CD cases, one for every website. Pick one up to see the project.">
+<meta name="twitter:image" content="https://ltd-2005.github.io/my-portfolio/og.jpg?v=1">
+<meta name="twitter:image:alt" content="MY WORKS in a large serif on warm paper, with five CD cases fanned out showing website covers.">
+<script>
+  // font pairing: ?font=1 (Instrument Serif + Archivo), 2 (Geist), 3 (Bricolage Grotesque + Inter Tight)
+  (function () { var f = new URLSearchParams(location.search).get('font'); document.documentElement.dataset.font = /^[123]$/.test(f || '') ? f : '1'; })();
+  // theme: light by default, the dark scene on request; the choice is remembered
+  (function () { var t = null; try { t = localStorage.getItem('theme'); } catch (e) {} document.documentElement.dataset.theme = t === 'dark' ? 'dark' : 'light'; })();
+</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>html{background:#0b0a09}#welcome{z-index:100;color:#ede9e3;background:#000;place-items:center;display:grid;position:fixed;inset:0}html[data-theme=light],html[data-theme=light] #welcome{color:#16130f;background:#ebe5da}</style>
+  <script type="module" crossorigin src="./assets/index-BMB4QaCt.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D6BeXcwc.css">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/archivo-latin-wdth-normal-DY7AcnAa.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/instrument-serif-latin-400-normal-DnYpCC2O.woff2">
+<link rel="modulepreload" crossorigin href="./assets/cds-Bw5OaHLv.js">
+<link rel="modulepreload" crossorigin href="./assets/bake-l3YNAnr8.js">
+</head>
+<body>
+<div id="welcome" aria-hidden="true"><span class="welcome__mark">MY WORKS</span></div>
+
+<header class="nav">
+  <div class="nav__id"></div>
+  <nav class="nav__links" aria-label="Sections">
+    <a class="hb hb--u" href="#shelf" data-t="Shelf"><span>Shelf</span></a>
+    <a class="hb hb--u" href="#about" data-t="About"><span>About</span></a>
+    <a class="hb hb--u" href="#contact" data-t="Contact"><span>Contact</span></a>
+  </nav>
+  <div class="nav__end">
+    <button type="button" class="theme" data-theme-toggle aria-label="Switch to dark mode"><span class="theme__i" aria-hidden="true"><span class="theme__s"></span></span><span class="theme__t" data-t="Dark"><span data-theme-label>Dark</span></span></button>
+  </div>
+</header>
+<div class="page" id="page">
+<main id="top">
+  <section class="hero" id="shelf" aria-label="The shelf">
+    <h2 class="hero__title"><span class="hero__back" data-hero-back>MY</span><span class="sr"> </span><span class="hero__front" data-hero-front>WORKS</span></h2>
+    <canvas class="hero__canvas" aria-label="A shelf of CD cases, one for each website. Use the left and right arrow keys to browse and Enter to open."></canvas>
+    <div class="hero__vignette"></div>
+    <div class="hero__foot">
+      <p class="hero__note"><span data-count>20</span> websites, my proudest works</p>
+      <dl class="spec" aria-live="polite">
+        <div><dt>Nº</dt><dd data-spec="num">01 / 12</dd></div>
+        <div><dt>Title</dt><dd data-spec="name"></dd></div>
+        <div><dt>Client</dt><dd data-spec="kind"></dd></div>
+        <div><dt>Place</dt><dd data-spec="place"></dd></div>
+      </dl>
+      <div class="hero__ctl">
+        <button type="button" class="btn-lg" data-shelf-prev><span class="btn__roll"><span class="btn__in" data-t="◂ Prev">◂ Prev</span></span></button>
+        <button type="button" class="btn-lg" data-shelf-next><span class="btn__roll"><span class="btn__in" data-t="Next ▸">Next ▸</span></span></button>
+      </div>
+    </div>
+  </section>
+
+  <div id="about">
+    <section class="statement grid" aria-label="Intro">
+      <h1 class="hello" data-depth="14"><span data-hello data-chars></span> <span class="em-a" data-hello-name data-chars></span></h1>
+      <p class="statement__text" data-depth="10"></p>
+    </section>
+
+    <section class="about grid" aria-label="About">
+      <h2 class="h2 about__title" data-chars data-depth="18">About</h2>
+      <p class="about__text" data-fill></p>
+    </section>
+  </div>
+
+  <div class="mq" data-marquee="a" aria-hidden="true"></div>
+
+  <section class="fly" aria-hidden="true"><div class="fly__stage"><canvas></canvas></div></section>
+
+  <section class="work grid" id="work">
+    <h2 class="h2 work__title" data-chars data-depth="14">The index</h2>
+    <ol class="work__list"></ol>
+  </section>
+
+  <div class="steps" aria-hidden="true"></div>
+
+  <section class="gal" id="gallery" aria-label="Gallery"></section>
+
+  <section class="principles grid" aria-label="Principles">
+    <h2 class="h2 principles__title" data-chars data-depth="12">How I work</h2>
+    <ol class="principles__list"></ol>
+  </section>
+
+  <div class="mq mq--b" data-marquee="b" aria-hidden="true"></div>
+
+  <div class="cardzone">
+    <span class="cardzone__end" id="contact"></span>
+    <section class="contact grid" aria-label="Contact">
+      <a class="contact__big" href="#contact" data-contact data-depth="8"><span class="m"><span>Say hello →</span></span></a>
+      <ul class="contact__links"></ul>
+    </section>
+  </div>
+</main>
+</div>
+
+<div class="sleeve" id="sleeve" data-scroll-contain hidden role="dialog" aria-modal="true" aria-label="Project">
+  <div class="sleeve__page">
+    <div class="sleeve__bar sleeve__bar--top">
+      <span data-num>Nº 01</span>
+      <button type="button" class="sleeve__back" data-close><span class="hb" data-t="Back to the shelf (Esc)"><span>Back to the shelf (Esc)</span></span></button>
+      <span aria-hidden="true"></span>
+    </div>
+    <div class="sleeve__body" tabindex="-1"></div>
+    <div class="sleeve__bar sleeve__bar--bottom">
+      <button type="button" data-prev>◂ Prev</button>
+      <div class="sleeve__dial"></div>
+      <button type="button" data-next>Next ▸</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
