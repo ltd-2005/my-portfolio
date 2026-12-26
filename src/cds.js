@@ -1,4 +1,4 @@
-// The shelf: eighteen CD jewel cases in three.js. Each case is built from parts (tray, disc, hub,
+// The shelf: nineteen CD jewel cases in three.js. Each case is built from parts (tray, disc, hub,
 // clear lid with hinge and tabs, printed booklet, spine card), and its print is drawn on canvases
 // from the site's own screenshots. The focused case opens its lid and spins its disc.
 import * as THREE from 'three';
@@ -74,8 +74,11 @@ function drawCover(cv, c, i, n, img) {
   g.fillStyle = '#ede9e3'; g.textBaseline = 'alphabetic';
   const name = c.name.toUpperCase();
   const fs = fitFont(g, name, DW, SANS, S * 0.15, S - p * 2, S * 0.05);
-  g.save(); g.translate(p - fs * 0.04, ih + S * 0.06 + fs * 0.78);
+  g.save();
   if (g.letterSpacing !== undefined) g.letterSpacing = `${-fs * 0.05}px`;
+  // a tall accent (Å, Î) needs more room than plain capitals, so it never touches the rule above
+  const top = g.measureText(name).actualBoundingBoxAscent;
+  g.translate(p - fs * 0.04, Math.max(ih + S * 0.06 + fs * 0.78, ih + S * 0.053 + top));
   g.fillText(name, 0, 0); g.restore();
   g.fillStyle = 'rgba(237,233,227,.28)';
   g.fillRect(p, S - S * 0.115, S - p * 2, Math.max(1, S / 512));
