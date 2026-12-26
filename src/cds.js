@@ -472,6 +472,8 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   // ---------- layout ----------
   const st = { f: 0, beam: 0, spread: 1, bob: 1, intro: 0 };
   const home = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0 };
+  const OPEN = 0.36; // how far the front case's lid stands open
+  let bank = 0;      // how far the cases lean into a move
   let narrow = false, cw = 1, ch = 1; // the canvas's size on the page, read here and never per frame
   function fit() {
     const w = cw = canvas.clientWidth, h = ch = canvas.clientHeight;
@@ -481,14 +483,62 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const dH = H / (narrow ? 0.3 : 0.36) / (2 * tan);
     const dW = W / (narrow ? 0.62 : 0.3) / (2 * tan * camera.aspect);
-    const d = Math.max(dH, dW);
     home.sx = 0;
-    home.pos.set(home.sx, 0.42, d);
     home.look.set(home.sx, narrow ? -0.02 : -0.1, 0);
+    clearFoot(Math.max(dH, dW));
     camera.position.copy(home.pos); look.copy(home.look);
-    camera.updateProjectionMatrix();
   }
-  fit();
+  // Keeps every case above the text and buttons at the foot of the shelf, in any window and at any zoom.
+  // The picture first moves up into the free room under the nav; if that is not enough the camera steps
+  // back until the cases fit. Large windows need neither and keep the plain view.
+  const FOOT_GAP = 8;
+  function clearFoot(d) {
+    const foot = canvas.parentElement.querySelector('.hero__foot'), nav = document.querySelector('.nav');
+    const floor = foot ? foot.offsetTop - FOOT_GAP : ch, right = foot ? foot.offsetLeft + foot.offsetWidth + FOOT_GAP : 0;
+    const roof = nav ? nav.offsetHeight : 0, pts = reach(), p = new THREE.Vector3();
+    let up = 0;
+    camera.clearViewOffset(); camera.updateProjectionMatrix();
+    for (let k = 0; k < 60; k++, d *= 1.025) {
+      home.pos.set(home.sx, 0.42, d);
+      camera.position.copy(home.pos); camera.lookAt(home.look); camera.updateMatrixWorld();
+      let low = 0, top = ch;
+      for (const q of pts) {
+        p.copy(q.at).project(camera);
+        const y = (0.5 - p.y * 0.5) * ch;
+        if (y > low && (p.x * 0.5 + 0.5) * cw < right) low = y; // only what passes over the foot counts
+        if (q.rest && y < top) top = y;
+      }
+      up = Math.max(0, low - floor);
+      if (up <= Math.max(0, top - roof)) break;
+    }
+    if (up) camera.setViewOffset(cw, ch, 0, up, cw, ch);
+  }
+  // every place a case's corners get to while the shelf slides one whole step (which then repeats): resting,
+  // leaning into the move either way, lifted by the mouse, with the front lid open
+  const reached = {};
+  function reach() {
+    const key = narrow ? 'narrow' : 'wide';
+    if (reached[key]) return reached[key];
+    const out = reached[key] = [], was = { ...st }, leant = bank, kept = cases.map((k) => ({ ...k.st }));
+    st.spread = 1; st.bob = 0;
+    for (let s = 0; s < 8; s++) for (const lean of [-1.5, 0, 1.5]) for (const hov of [0, 1]) {
+      st.f = s / 8; bank = lean;
+      for (const k of cases) {
+        const front = Math.abs(offset(k.i)) < 1, rest = !hov && !lean;
+        Object.assign(k.st, { dx: 0, dy: 0, dz: 0, rx: 0, ry: 0, s: 1, out: 0, hov, open: front ? OPEN : 0 });
+        place(k, 0);
+        if (!k.group.visible) continue;
+        k.group.updateMatrixWorld(true);
+        for (const x of [-W / 2, W / 2]) for (const y of [-H / 2, H / 2]) {
+          for (const z of [-T / 2, T / 2]) out.push({ at: k.body.localToWorld(new THREE.Vector3(x, y, z)), rest });
+          if (front && x > 0) out.push({ at: k.lid.localToWorld(new THREE.Vector3(W, y, 0)), rest });
+        }
+      }
+    }
+    bank = leant; Object.assign(st, was);
+    cases.forEach((k, i) => { Object.assign(k.st, kept[i]); place(k, 0); });
+    return out;
+  }
 
   const wrap = (i) => ((Math.round(i) % n) + n) % n;
   const offset = (i) => { const d = i - st.f; return d - n * Math.round(d / n); }; // nearest way round the loop
@@ -526,13 +576,15 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     blob.material.opacity = Math.max(0, 0.8 - lift * 0.5) * st.intro * look3.blob[1];
   }
 
+  fit();
+
   // ---------- loop (paused when off screen) ----------
   // Three things keep it light. While nothing but the slow bobbing moves it draws at most ~80 times a
   // second on fast screens. On a machine that cannot hold a smooth frame rate (`calm`, set by the watcher
   // below) that drops to ~30, and while the page itself is scrolling the resting shelf is not redrawn at
   // all, so the scroll gets the whole frame. Anything you move, open or hover still draws every frame.
   let running = true, visible = true, calm = false;
-  let bank = 0, lastF = 0, lastT = 0, clock = 0, drawnAt = 0, pose = 0, scrolledAt = -1e4;
+  let lastF = 0, lastT = 0, clock = 0, drawnAt = 0, pose = 0, scrolledAt = -1e4;
   addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
   function poseSum() {
     let s = st.f * 3 + st.beam + st.intro;
@@ -598,7 +650,6 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
 
   // ---------- focus (st.f runs freely; the shelf wraps) ----------
   let cur = 0, tgt = 0, focusTween = null;
-  const OPEN = 0.36;
   const nearest = (i) => { const base = Math.round(st.f); let d = wrap(i) - wrap(base); d -= n * Math.round(d / n); return base + d; };
   function closeOthers(i) {
     cases.forEach((k) => { if (k.i !== i && (k.st.open > 0 || k.st.out > 0)) gsap.to(k.st, { open: 0, out: 0, duration: 0.6, ease: 'power2.inOut', overwrite: 'auto' }); });
