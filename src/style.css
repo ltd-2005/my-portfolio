@@ -194,18 +194,6 @@ canvas.px { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 
 /* footer + end-of-page exit */
 
-/* ---------- callouts around the focused case ---------- */
-.callouts { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.callouts__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.callouts__loop { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; opacity: .9; }
-.callouts__loop--b { stroke: var(--warm); stroke-width: 4.2; opacity: .95; }
-.callouts__line { fill: none; stroke: var(--ink66); stroke-width: 1; }
-.callouts__dot { fill: var(--warm); }
-.callouts__ring { fill: none; stroke: var(--warm); stroke-width: 1; }
-.callouts__label { position: absolute; left: 0; top: 0; display: grid; gap: 3px; white-space: nowrap; font: 400 11px/1.25 var(--mono); letter-spacing: .12em; text-transform: uppercase; will-change: transform; }
-.callouts__label b { font-weight: 500; color: var(--ink); }
-.callouts__label span { color: var(--ink66); }
-
 /* hero spec sheet + controls */
 .spec { margin: 0; width: min(270px, calc(100vw - 2 * var(--m))); border-top: 1px solid var(--ink40); font: 400 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
 .spec > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); }

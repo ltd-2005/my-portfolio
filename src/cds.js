@@ -123,15 +123,6 @@ function drawSpine(cv, c, i) {
   g.restore();
 }
 
-function hull2d(p) {
-  p = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const q of p) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (const q of p.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-
 function canvasTex(w, h) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -373,7 +364,7 @@ function makeRay(from, to, radius) {
 }
 
 // ---------- the shelf ----------
-export async function createShelf({ canvas, items, tier, baked, theme = 'dark', onReady, idle = Promise.resolve(), onFocus, onSettle, onPick, onHover }) {
+export async function createShelf({ canvas, items, tier, baked, theme = 'dark', onReady, idle = Promise.resolve(), onFocus, onPick, onHover }) {
   const n = items.length;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(tier.dpr);
@@ -527,7 +518,6 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
 
   // ---------- loop (paused when off screen) ----------
   let running = true, visible = true;
-  const frameHooks = new Set();
   let bank = 0, lastF = 0, lastT = 0;
   function frame(time) {
     if (!running || !visible || document.hidden) return;
@@ -539,7 +529,6 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     if (motes) { motes.material.uniforms.uTime.value = time; motes.material.uniforms.uStrength.value = 0.9 * st.beam; }
     camera.lookAt(look);
     renderer.render(scene, camera);
-    frameHooks.forEach((fn) => fn());
     watch(time);
   }
   gsap.ticker.add(frame);
@@ -564,7 +553,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     }
   }
 
-  // ---------- projection helpers for the callouts and the page reveal ----------
+  // where a case stands on screen (the check scripts in scripts/ aim the mouse with it)
   const v = new THREE.Vector3();
   function toScreen(obj, x, y, z) {
     v.set(x, y, z); obj.localToWorld(v); v.project(camera);
@@ -576,29 +565,12 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     const corners = [[-W / 2, H / 2, T / 2], [W / 2, H / 2, T / 2], [-W / 2, -H / 2, T / 2], [W / 2, -H / 2, T / 2], [-W / 2, H / 2, -T / 2], [-W / 2, -H / 2, -T / 2]].map(([x, y, z]) => toScreen(k.body, x, y, z));
     const xs = corners.map((p) => p.x), ys = corners.map((p) => p.y);
     const rect = { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys) };
-    const pts = [...corners, ...[[-W / 2, H / 2, -T / 2], [W / 2, H / 2, -T / 2], [W / 2, -H / 2, -T / 2], [-W / 2, -H / 2, -T / 2]].map(([x, y, z]) => toScreen(k.body, x, y, z)),
-      ...[[0, H / 2], [W - 0.012, H / 2], [W - 0.012, -H / 2], [0, -H / 2]].map(([x, y]) => toScreen(k.lid, x, y, 0.007))].map((q) => [q.x, q.y]);
     rect.cx = (rect.l + rect.r) / 2; rect.cy = (rect.t + rect.b) / 2; rect.w = rect.r - rect.l; rect.h = rect.b - rect.t;
-    const bx = W - 0.012 - 0.028 - 0.6; // booklet centre in lid space
-    return {
-      rect, hull: hull2d(pts),
-      // exact front outline of the case (top-left, top-right, bottom-right, bottom-left)
-      front: [[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]].map(([x, y]) => { const q = toScreen(k.body, x, y, T / 2); return [q.x, q.y]; }),
-      // the case as it really stands on screen: front face plus the lid, whatever its swing (both glass
-      // faces, so the lid's edge counts when it tilts towards the viewer). Closed, this is the front quad.
-      outline: hull2d([[-W / 2, H / 2], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]].map(([x, y]) => toScreen(k.body, x, y, T / 2))
-        .concat([-0.012, W - 0.012].flatMap((x) => [H / 2, -H / 2].flatMap((y) => [-0.007, 0.007].map((z) => toScreen(k.lid, x, y, z)))))
-        .map((q) => [q.x, q.y])),
-      num: toScreen(k.lid, bx - 0.5, 0.57, 0.0),
-      sticker: toScreen(k.lid, bx - 0.6 + 1.2 * 0.82, 0.6 - 1.2 * 0.55, 0.0),
-      disc: toScreen(k.discG, 0.36, -0.32, 0.004),
-      spine: toScreen(k.body, -W / 2, -0.3, 0),
-      title: toScreen(k.lid, bx - 0.3, -0.24, 0.0),
-    };
+    return { rect };
   }
 
   // ---------- focus (st.f runs freely; the shelf wraps) ----------
-  let cur = 0, tgt = 0, settleT = null, focusTween = null;
+  let cur = 0, tgt = 0, focusTween = null;
   const OPEN = 0.36;
   const nearest = (i) => { const base = Math.round(st.f); let d = wrap(i) - wrap(base); d -= n * Math.round(d / n); return base + d; };
   function closeOthers(i) {
@@ -608,12 +580,11 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   function focusTo(v, { instant = false } = {}) {
     tgt = v; const i = wrap(v);
     setCur(i); closeOthers(i);
-    focusTween?.kill(); clearTimeout(settleT);
+    focusTween?.kill();
     const dist = Math.abs(st.f - v);
     const done = () => {
       gsap.to(cases[i].st, { open: OPEN, duration: 1.1, ease: 'power3.inOut', overwrite: 'auto' });
       gsap.to(cases[i].st, { out: 1, duration: 1.5, ease: 'power3.inOut', delay: 0.2 });
-      settleT = setTimeout(() => onSettle?.(i), 380);
     };
     if (instant) { st.f = v; done(); return; }
     focusTween = gsap.to(st, { f: v, duration: Math.min(1.35, 0.9 + dist * 0.1), ease: 'power3.out', onComplete: done });
@@ -664,7 +635,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) > 8) {
       drag.moved = true; drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-      focusTween?.kill(); clearTimeout(settleT); canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing'; setHover(-1);
+      focusTween?.kill(); canvas.setPointerCapture?.(e.pointerId); canvas.style.cursor = 'grabbing'; setHover(-1);
     }
     if (drag.moved) {
       const along = drag.axis === 'x' ? dx : dy;
@@ -689,7 +660,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   // ---------- while a project page is open the shelf sits still under it and ignores input ----------
   function lock(on) {
     locked = on;
-    if (on) { clearTimeout(settleT); setHover(-1); drag = null; }
+    if (on) { setHover(-1); drag = null; }
   }
 
   // ---------- intro: the cases drop in from above, one after another, and settle into place ----------
@@ -733,14 +704,13 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0 });
   io.observe(canvas);
   let rt;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); onSettle?.(cur); }, 140); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fit, 140); });
 
   return {
     intro, focus, lock, anchors,
     cover: (i) => cases[i]?.cover.cv,
     next: () => step(1), prev: () => step(-1), wheel,
     get index() { return cur; }, get locked() { return locked; }, get narrow() { return narrow; },
-    onFrame(fn) { frameHooks.add(fn); return () => frameHooks.delete(fn); },
     pause() { running = false; }, resume() { running = true; },
     setTheme(name) { applyTheme(name); cases.forEach((k) => place(k, gsap.ticker.time)); camera.lookAt(look); renderer.render(scene, camera); },
     debug: { st, camera, scene, renderer, cases },
