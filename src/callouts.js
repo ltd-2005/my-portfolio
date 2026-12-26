@@ -158,26 +158,31 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl, specEl }) {
   });
 
   let shown = -1, showing = false, mobile = false, token = 0;
-  const geom = { w: 0, h: 0 };
+  const geom = { w: 0, h: 0, avoid: null, sp: null };
+  // sizes on the page, read once when the labels go up (and again after a resize): layout() runs on every
+  // drawn frame, and reading them there made the browser redo its layout three times a frame
+  function measure() {
+    const rr = root.getBoundingClientRect(), fr = avoidEl?.getBoundingClientRect(), sr = specEl?.getBoundingClientRect();
+    const W = root.clientWidth, H = root.clientHeight;
+    geom.avoid = fr ? { r: fr.right - rr.left, t: fr.top - rr.top } : null;
+    geom.sp = sr && fr && sr.left > fr.right ? { l: sr.left - rr.left, r: sr.right - rr.left, t: sr.top - rr.top } : null;
+    calls.forEach((c) => { c.lw = c.label.offsetWidth || 150; c.lh = c.label.offsetHeight; });
+    if (W !== geom.w || H !== geom.h) { geom.w = W; geom.h = H; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); }
+  }
 
   function active() { return calls.filter((c) => !mobile || c.key === 'disc'); }
 
   function layout() {
     if (shown < 0) return;
     const A = shelf.anchors(shown); if (!A) return;
-    const r = A.rect, W = root.clientWidth, Hh = root.clientHeight;
-    const fr = avoidEl?.getBoundingClientRect(), rr = root.getBoundingClientRect();
-    const avoid = fr ? { r: fr.right - rr.left, t: fr.top - rr.top } : null;
-    const sr = specEl?.getBoundingClientRect();
-    const sp = sr && fr && sr.left > fr.right ? { l: sr.left - rr.left, r: sr.right - rr.left, t: sr.top - rr.top } : null;
-    if (W !== geom.w || Hh !== geom.h) { geom.w = W; geom.h = Hh; svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); }
+    const r = A.rect, { w: W, h: Hh, avoid, sp } = geom;
     for (const c of calls) {
       if (mobile && c.key !== 'disc') { c.label.style.visibility = 'hidden'; c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = 'hidden'; continue; }
       c.label.style.visibility = c.path.style.visibility = c.dot.style.visibility = c.ring.style.visibility = '';
       const p = A[c.key];
       let [lx, ly] = c.place(r);
       if (mobile) { lx = W - 14 - (c.lw || 160); ly = r.t - 22; }
-      const lw = c.lw || (c.lw = c.label.offsetWidth || 150);
+      const lw = c.lw;
       if (c.side < 0 && !mobile) lx -= lw;
       lx = Math.max(14, Math.min(W - 14 - lw, lx));
       // keep clear of the spec sheet and controls in the corner
@@ -185,7 +190,7 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl, specEl }) {
       // the spec sheet may stand on its own beside the controls: lift a label that would land on it
       if (!mobile && sp && lx < sp.r + 20 && lx + lw > sp.l - 20 && ly > sp.t - 12) ly = sp.t - 18;
       ly = Math.max(70, Math.min(Hh - 24, ly));
-      c.label.style.transform = `translate3d(${lx.toFixed(1)}px, ${(ly - c.label.offsetHeight - 6).toFixed(1)}px, 0)`;
+      c.label.style.transform = `translate3d(${lx.toFixed(1)}px, ${(ly - c.lh - 6).toFixed(1)}px, 0)`;
       // leader: from the anchor to the near end of the underline, then under the label
       const nearX = p.x < lx ? lx : lx + lw, farX = p.x < lx ? lx + lw : lx;
       c.path.setAttribute('d', `M${p.x.toFixed(1)} ${p.y.toFixed(1)} L${nearX.toFixed(1)} ${ly.toFixed(1)} L${farX.toFixed(1)} ${ly.toFixed(1)}`);
@@ -200,12 +205,12 @@ export function createCallouts({ root, shelf, items, tiers, avoidEl, specEl }) {
     mobile = root.clientWidth < 760;
     shown = i; showing = true;
     const c = items[i];
-    calls.forEach((k) => { k.lw = 0; });
     calls.forEach((k) => {
       const [a, b] = k.text(c, i, items.length);
       k.label.querySelector('b').textContent = a;
       k.label.querySelector('span').textContent = b;
     });
+    measure();
     layout();
     const tl = gsap.timeline();
     active().forEach((k, n) => {

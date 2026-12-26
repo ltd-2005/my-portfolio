@@ -10,7 +10,7 @@ import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
 import { createCallouts, scrambleTo } from './callouts.js';
 import { createGallery } from './gallery.js';
-import { lazyImages, openLazy, loadCover } from './lazy.js';
+import { lazyImages, openLazy, loadAhead, slowNet, loadCover } from './lazy.js';
 import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
 import { colorSweep, scatterType, flyThrough, steps, expandingCard } from './scrolly.js';
 import { smoothWheel, scrollToSection, scrollSpy } from './scroll.js';
@@ -101,8 +101,7 @@ createMarquee($('[data-marquee="b"]'), MARQUEE2.map((text) => ({ text })), { dir
 
 // ---------- welcome: black cover until fonts and the shelf are ready ----------
 const welcome = $('#welcome');
-const fontsReady = document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 700)));
-fontsReady.then(() => welcome.classList.add('show-mark'));
+const fontsReady = document.fonts.ready.then(() => { welcome.classList.add('show-mark'); return new Promise((r) => setTimeout(r, 400)); });
 let heroReady;
 const heroReadyP = new Promise((r) => { heroReady = r; });
 const cap = new Promise((r) => setTimeout(r, 4500));
@@ -202,8 +201,21 @@ Promise.race([Promise.all([fontsReady, heroReadyP]), cap]).then(() => {
     if (m) setTimeout(() => openCase(Math.min(CHANNELS.length, +m[1]) - 1), 1400);
     else fromHash(true);
     setTimeout(() => ScrollTrigger.refresh(), 200);
-  }, 350);
+    // the front covers first, then the pictures down the page, then the copies kept for the next visit
+    bootP.then(() => Promise.race([shelf?.settled, new Promise((r) => setTimeout(r, 5000))])).then(() => { loadAhead(); keepForNextVisit(); });
+  }, 120);
 });
+
+// Repeat visits: GitHub Pages lets the browser keep files for ten minutes only, so a small worker
+// (public/sw.js) holds on to the scripts, fonts and screenshots. ?nosw leaves it out.
+function keepForNextVisit() {
+  if (!import.meta.env.PROD || params.has('nosw') || slowNet || window.top !== window || !navigator.serviceWorker) return;
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((reg) => {
+    // what this first visit already downloaded, so the very next one starts from the copy
+    const files = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(new URL('assets/', reg.scope).href));
+    reg.active?.postMessage({ keep: [...new Set(files)] });
+  }).catch(() => {});
+}
 
 let opening = false;
 function openCase(i = shelf ? shelf.index : 0) {

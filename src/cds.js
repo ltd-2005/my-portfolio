@@ -161,11 +161,14 @@ function glassStudio(look) {
     [14, 0.05, [1, 1, 1], 2.5, [0, -1.6, 4], 0],     // a thin floor-line glint along the lower edge
   ];
   const o = new THREE.Object3D(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
-  const out = { c: [], ax: [], ay: [], col: [] };
+  const out = { n: [], ax: [], ay: [], off: [], col: [] };
   for (const [w, h, rgb, k, pos, roll] of list) {
     o.position.set(...pos); o.rotation.set(0, 0, 0); o.lookAt(0, 0, 0); o.rotateZ(roll); o.updateMatrix();
     o.matrix.extractBasis(x, y, z);
-    out.c.push(o.position.clone());
+    // what the shader would otherwise work out again for every pixel: the strip's normal with the distance
+    // to its plane, and where its centre falls along its own two axes
+    const nrm = new THREE.Vector3().crossVectors(x, y);
+    out.n.push(new THREE.Vector4(nrm.x, nrm.y, nrm.z, o.position.dot(nrm))); out.off.push(new THREE.Vector2(o.position.dot(x), o.position.dot(y)));
     out.ax.push(new THREE.Vector4(x.x, x.y, x.z, w / 2)); out.ay.push(new THREE.Vector4(y.x, y.y, y.z, h / 2));
     out.col.push(new THREE.Color(rgb[0] * k, rgb[1] * k, rgb[2] * k));
   }
@@ -205,7 +208,8 @@ function sharedParts(maps) {
     transparent: true, depthWrite: false, toneMapped: false, ...ADD,
     uniforms: {
       uK: { value: 1 },
-      uC: { value: Array.from({ length: STRIPS }, () => new THREE.Vector3()) },
+      uN: { value: Array.from({ length: STRIPS }, () => new THREE.Vector4()) },
+      uOff: { value: Array.from({ length: STRIPS }, () => new THREE.Vector2()) },
       uAx: { value: Array.from({ length: STRIPS }, () => new THREE.Vector4()) },
       uAy: { value: Array.from({ length: STRIPS }, () => new THREE.Vector4()) },
       uCol: { value: Array.from({ length: STRIPS }, () => new THREE.Color()) },
@@ -215,7 +219,7 @@ function sharedParts(maps) {
         vWP = wp.xyz; vWN = mat3(modelMatrix) * normal; vN = normalMatrix * normal; vV = -mv.xyz;
         gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `#define STRIPS ${STRIPS}
-      uniform float uK; uniform vec3 uC[STRIPS]; uniform vec4 uAx[STRIPS]; uniform vec4 uAy[STRIPS]; uniform vec3 uCol[STRIPS];
+      uniform float uK; uniform vec4 uN[STRIPS]; uniform vec2 uOff[STRIPS]; uniform vec4 uAx[STRIPS]; uniform vec4 uAy[STRIPS]; uniform vec3 uCol[STRIPS];
       varying vec3 vWN; varying vec3 vWP; varying vec3 vN; varying vec3 vV;
       // coverage of a strip across one axis: 1 inside, 0 outside, with an edge one screen pixel soft
       // (fwidth) plus a hair of blur that stands in for the glass's slight roughness
@@ -230,12 +234,10 @@ function sharedParts(maps) {
         vec3 R = reflect(-V, N);
         vec3 L = vec3(0.0);
         for (int i = 0; i < STRIPS; i++) {
-          vec3 n = cross(uAx[i].xyz, uAy[i].xyz);
-          float dn = dot(R, n);
-          float t = dot(uC[i], n) / (abs(dn) < 1e-4 ? 1e-4 : dn);
-          vec3 q = R * t - uC[i];
-          float hit = step(0.0, t);
-          L += uCol[i] * hit * band(dot(q, uAx[i].xyz), uAx[i].w, t) * band(dot(q, uAy[i].xyz), uAy[i].w, t);
+          float dn = dot(R, uN[i].xyz);
+          float t = uN[i].w / (abs(dn) < 1e-4 ? 1e-4 : dn);
+          vec2 q = vec2(dot(R, uAx[i].xyz), dot(R, uAy[i].xyz)) * t - uOff[i];
+          L += uCol[i] * step(0.0, t) * band(q.x, uAx[i].w, t) * band(q.y, uAy[i].w, t);
         }
         float nv = clamp(dot(N, V), 0.0, 1.0);
         float F = 0.0426 + 0.9574 * pow(1.0 - nv, 5.0);
@@ -313,7 +315,7 @@ function buildCase(parts, c, i, n, coverSize) {
   group.userData.index = i;
   body.traverse((o) => { if (o.isMesh) o.userData.index = i; });
   return {
-    group, body, lid, discG, cover, disc, c, i,
+    group, body, lid, discG, cover, disc, c, i, solid: [lidMesh, booklet, tray, discMesh],
     st: { open: 0, out: 0, dx: 0, dy: 0, dz: 0, ry: 0, rx: 0, s: 1, hov: 0 },
     // the cover is what the first view needs; the disc hides inside the case, so it can wait
     async paintCover(loadImg) {
@@ -381,8 +383,14 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // Not PCFSoftShadowMap: three.js swaps it for this one on the first draw, and every shader is then built twice.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(0x000000, 0);
+  renderer.debug.checkShaderErrors = import.meta.env.DEV; // the check stalls the page once per shader
+  // Solid parts are drawn nearest first. three.js sorts by material before distance, so every tray and
+  // disc was shaded in full and then painted over by the cover in front of it: half the shelf's cost.
+  // Drawn after the cover, the graphics card skips their hidden pixels; the picture is identical.
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -435,7 +443,9 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   readFonts();
   await Promise.all([document.fonts.load(`${DW} 80px ${SANS}`), document.fonts.load(`500 20px ${MONO}`), document.fonts.load(`400 20px ${MONO}`)]).catch(() => {});
   const parts = sharedParts(tx.maps);
-  const cases = items.map((c, i) => buildCase(parts, c, i, n, tier.cover));
+  const yieldNow = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+  const cases = [];
+  for (let i = 0; i < n; i++) { cases.push(buildCase(parts, items[i], i, n, tier.cover)); if (i % 3 === 2) await yieldNow(); }
   const shelf = new THREE.Group(); cases.forEach((k) => shelf.add(k.group)); scene.add(shelf);
   const shadowBlobs = cases.map(() => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.9), new THREE.MeshBasicMaterial({ map: radialTexture('rgba(0,0,0,0.7)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }));
@@ -464,16 +474,16 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     const g = THEMES[name] ? name : 'dark';
     glass[g] ||= glassStudio(g);
     const u = parts.shine.uniforms; u.uK.value = look3.glass;
-    for (let i = 0; i < STRIPS; i++) { u.uC.value[i].copy(glass[g].c[i]); u.uAx.value[i].copy(glass[g].ax[i]); u.uAy.value[i].copy(glass[g].ay[i]); u.uCol.value[i].copy(glass[g].col[i]); }
+    for (let i = 0; i < STRIPS; i++) { u.uN.value[i].copy(glass[g].n[i]); u.uOff.value[i].copy(glass[g].off[i]); u.uAx.value[i].copy(glass[g].ax[i]); u.uAy.value[i].copy(glass[g].ay[i]); u.uCol.value[i].copy(glass[g].col[i]); }
   }
   applyTheme(theme);
 
   // ---------- layout ----------
   const st = { f: 0, beam: 0, spread: 1, bob: 1, intro: 0 };
   const home = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0 };
-  let narrow = false;
+  let narrow = false, cw = 1, ch = 1; // the canvas's size on the page, read here and never per frame
   function fit() {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const w = cw = canvas.clientWidth, h = ch = canvas.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     narrow = camera.aspect < 0.9;
@@ -496,7 +506,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   const SC = [1.5, 1.1, 0.84, 0.8, 0.78, 0.76];
   const SIDE_DY = 0.1;
   const lerpTab = (tab, ad) => { const k = Math.min(Math.floor(ad), tab.length - 2), f = Math.min(1, ad - k); return tab[k] + (tab[k + 1] - tab[k]) * f; };
-  function place(k, t) {
+  function place(k, t, dt = 0) {
     const d = offset(k.i), ad = Math.abs(d), sg = Math.sign(d);
     const x = sg * lerpTab(narrow ? XS.narrow : XS.wide, ad) * st.spread;
     const sc = lerpTab(SC, ad) * (narrow ? 0.92 : 1);
@@ -517,7 +527,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     k.lid.rotation.y = -s.open;
     k.discG.position.x = DISC_X + s.out * (narrow ? 0.5 : 0.66);
     k.discG.position.z = 0.004 + s.out * 0.02;
-    if (s.out > 0.01) k.discG.rotation.z -= 0.02 * s.out;
+    if (s.out > 0.01) k.discG.rotation.z -= 1.2 * dt * s.out;
     const blob = shadowBlobs[k.i];
     blob.visible = g.visible && s.s > 0.5;
     blob.position.x = x + 0.12 * sc; blob.position.z = g.position.z + 0.45; blob.scale.setScalar(sc);
@@ -526,36 +536,53 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   }
 
   // ---------- loop (paused when off screen) ----------
-  let running = true, visible = true;
+  // Three things keep it light. While nothing but the slow bobbing moves it draws at most ~80 times a
+  // second on fast screens. On a machine that cannot hold a smooth frame rate (`calm`, set by the watcher
+  // below) that drops to ~30, and while the page itself is scrolling the resting shelf is not redrawn at
+  // all, so the scroll gets the whole frame. Anything you move, open or hover still draws every frame.
+  let running = true, visible = true, calm = false;
   const frameHooks = new Set();
-  let bank = 0, lastF = 0, lastT = 0;
+  let bank = 0, lastF = 0, lastT = 0, clock = 0, drawnAt = 0, pose = 0, scrolledAt = -1e4;
+  addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
+  function poseSum() {
+    let s = st.f * 3 + st.beam + st.intro;
+    for (const k of cases) { const q = k.st; s += (q.open + q.out * 1.3 + q.dx + q.dy * 1.7 + q.dz + q.ry + q.rx * 1.1 + q.s + q.hov * 2.3) * (1 + k.i * 0.37); }
+    return s;
+  }
   function frame(time) {
     if (!running || !visible || document.hidden) return;
+    watch(time);
+    const now = poseSum(), rest = now === pose && Math.abs(bank) < 0.002 && !drag;
+    if (rest && time - drawnAt < (calm ? 0.031 : 0.0125)) return;
+    if (rest && calm && performance.now() - scrolledAt < 140) return;
+    pose = now; drawnAt = time;
     const dt = Math.min(0.1, Math.max(0.001, time - lastT)); lastT = time;
+    clock += Math.min(dt, 0.05); // the bobbing keeps its own time, so it picks up where it stopped
     const vel = Math.max(-4, Math.min(4, (st.f - lastF) / dt)); lastF = st.f;
     bank += (vel * 0.5 - bank) * Math.min(1, dt * 6);
-    cases.forEach((k) => place(k, time));
+    for (const k of cases) place(k, clock, Math.min(dt, 0.05));
     ray.material.uniforms.uStrength.value = 0.15 * st.beam;
-    if (motes) { motes.material.uniforms.uTime.value = time; motes.material.uniforms.uStrength.value = 0.9 * st.beam; }
+    if (motes) { motes.material.uniforms.uTime.value = clock; motes.material.uniforms.uStrength.value = 0.9 * st.beam; }
     camera.lookAt(look);
     renderer.render(scene, camera);
     frameHooks.forEach((fn) => fn());
-    watch(time);
   }
   gsap.ticker.add(frame);
 
-  // frame-time watcher: if the shelf keeps drawing slower than ~28 fps, step the pixel ratio down by a
-  // fifth (floor 0.75) so a weak GPU recovers by itself. Never steps up again, and is off with ?quality=.
+  // frame-time watcher, one step at a time. Under ~45 fps the shelf calms down (see above); if the page
+  // still runs under ~28 fps the pixel ratio drops by a fifth (floor 0.75) so a weak GPU recovers by
+  // itself. Neither ever goes back up, and both are off with ?quality=.
   const pinned = new URLSearchParams(location.search).has('quality');
   let wN = 0, wSum = 0, wSkip = 150, wDpr = tier.dpr, wLast = 0;
   function watch(time) {
     const dt = time - wLast; wLast = time;
-    if (pinned || wDpr <= 0.75) return;
+    if (pinned || (calm && wDpr <= 0.75)) return;
     if (dt > 0.6) { wN = wSum = 0; wSkip = 30; return; }    // a pause or a resume, not steady load
     if (wSkip > 0) { wSkip--; return; }                      // let the intro and first compile settle
     wSum += dt; wN++;
     if (wN < 60) return;
     const avg = wSum / wN; wN = wSum = 0;
+    if (!calm) { if (avg > 0.022) { calm = true; wSkip = 30; } return; }
     if (avg > 0.036) {
       wDpr = Math.max(0.75, +(wDpr * 0.8).toFixed(2));
       renderer.setPixelRatio(wDpr);
@@ -568,7 +595,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   const v = new THREE.Vector3();
   function toScreen(obj, x, y, z) {
     v.set(x, y, z); obj.localToWorld(v); v.project(camera);
-    return { x: (v.x * 0.5 + 0.5) * canvas.clientWidth, y: (-v.y * 0.5 + 0.5) * canvas.clientHeight };
+    return { x: (v.x * 0.5 + 0.5) * cw, y: (-v.y * 0.5 + 0.5) * ch };
   }
   function anchors(i = cur) {
     const k = cases[i]; if (!k) return null;
@@ -638,7 +665,8 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     const r = canvas.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray3.setFromCamera(ndc, camera);
-    const hit = ray3.intersectObjects(shelf.children, true).find((h) => h.object.visible && h.object.userData.index !== undefined);
+    // the lid, cover, tray and disc of the cases on show: the small parts sit inside their outline
+    const hit = ray3.intersectObjects(cases.flatMap((k) => (k.group.visible ? k.solid : [])), false)[0];
     return hit ? hit.object.userData.index : -1;
   }
   let drag = null, locked = false, hovI = -1;
@@ -653,12 +681,21 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     if (locked) return;
     drag = { x: e.clientX, y: e.clientY, f: st.f, moved: false, axis: 'x', t: performance.now(), last: 0, v: 0 };
   });
+  // a mouse can report several moves per frame; only the last one is worth a look at the 3D scene
+  let mouse = null, mouseRaf = 0;
+  function lookUnder() {
+    mouseRaf = 0; if (drag || !mouse) return;
+    const h = !locked && mouse.over ? pickAt(mouse.x, mouse.y) : -1;
+    if (mouse.over) canvas.style.cursor = h >= 0 ? 'pointer' : 'grab';
+    setHover(h);
+  }
   addEventListener('pointermove', (e) => {
     if (!drag) {
       if (e.pointerType !== 'mouse') return;
-      const h = !locked && e.target === canvas ? pickAt(e.clientX, e.clientY) : -1;
-      if (e.target === canvas) canvas.style.cursor = h >= 0 ? 'pointer' : 'grab';
-      setHover(h);
+      const over = e.target === canvas;
+      if (!over && hovI < 0) { mouse = null; return; }
+      mouse = { x: e.clientX, y: e.clientY, over };
+      mouseRaf ||= requestAnimationFrame(lookUnder);
       return;
     }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -684,7 +721,7 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
     if (hit === cur) onPick?.(hit); else focus(hit);
   });
   addEventListener('pointercancel', () => { drag = null; });
-  document.addEventListener('pointerleave', () => setHover(-1));
+  document.addEventListener('pointerleave', () => { mouse = null; setHover(-1); });
 
   // ---------- while a project page is open the shelf sits still under it and ignores input ----------
   function lock(on) {
@@ -693,8 +730,9 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   }
 
   // ---------- intro: the cases drop in from above, one after another, and settle into place ----------
+  let landed; const introDone = new Promise((r) => { landed = r; });
   function intro() {
-    const tl = gsap.timeline({ onComplete: () => focus(cur, { instant: true }) });
+    const tl = gsap.timeline({ onComplete: () => { landed(); focus(cur, { instant: true }); } });
     tl.to(st, { beam: 1, duration: 1.6, ease: 'power2.out' }, 0);
     tl.to(st, { intro: 1, duration: 1.2 }, 0.2);
     cases.forEach((k) => {
@@ -710,19 +748,37 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   // Before the welcome cover lifts only the covers in view (the focused case and two on each side)
   // download, so the first screen is not sharing a slow connection with 19 other pictures. The rest
   // of the covers, then every disc, follow once `idle` resolves (the cover lifting).
+  let allIn; const settled = new Promise((r) => { allIn = r; }); // every cover and disc is in
   const loadImg = (src) => loadCover(src);
   const loadLow = (src) => loadCover(src, { low: true });
   const order = cases.map((k) => k.i).sort((a, b) => Math.abs(offset(a)) - Math.abs(offset(b)));
   const first = Promise.all(order.slice(0, 5).map((i) => cases[i].paintCover(loadImg)));
   await Promise.race([first, new Promise((r) => setTimeout(r, 2500))]);
+  // Pictures download three at a time, but are drawn and sent to the graphics card one by one with a
+  // pause between them, so none of it lands on a moving frame.
+  const gap = () => new Promise((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 250 }) : setTimeout(r, 40)));
+  async function feed(list, src, paint, tex) {
+    list.slice(0, 3).forEach((i) => loadLow(src(i)));
+    for (let q = 0; q < list.length; q++) {
+      if (list[q + 3] !== undefined) loadLow(src(list[q + 3]));
+      const k = cases[list[q]];
+      await loadLow(src(list[q])); await gap();
+      await paint(k); renderer.initTexture(tex(k));
+    }
+  }
+  const coverSrc = (i) => items[i].shots[0], discSrc = (i) => items[i].shots[1] || items[i].shots[0];
   (async () => {
     await idle;
-    for (const i of order.slice(5)) await cases[i].paintCover(loadLow);
-    for (const i of order) await cases[i].paintDisc(loadLow);
+    // the front case's disc (it slides out when the cases have landed) and the last covers in view first
+    await Promise.all([feed(order.slice(0, 1), discSrc, (k) => k.paintDisc(loadLow), (k) => k.disc.tex),
+      feed(order.slice(5, 9), coverSrc, (k) => k.paintCover(loadLow), (k) => k.cover.tex)]);
+    await Promise.race([introDone, new Promise((r) => setTimeout(r, 4000))]);
+    await feed(order.slice(9), coverSrc, (k) => k.paintCover(loadLow), (k) => k.cover.tex);
+    await feed(order.slice(1), discSrc, (k) => k.paintDisc(loadLow), (k) => k.disc.tex);
+    allIn();
   })();
 
   await renderer.compileAsync?.(scene, camera).catch(() => {});
-  const yieldNow = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
   const texs = new Set();
   scene.traverse((o) => { if (!o.material) return; [].concat(o.material).forEach((m) => Object.values(m).forEach((v) => { if (v?.isTexture) texs.add(v); })); });
   for (const t of texs) { renderer.initTexture(t); await yieldNow(); }
@@ -736,13 +792,13 @@ export async function createShelf({ canvas, items, tier, baked, theme = 'dark', 
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { fit(); onSettle?.(cur); }, 140); });
 
   return {
-    intro, focus, lock, anchors,
+    intro, focus, lock, anchors, settled,
     cover: (i) => cases[i]?.cover.cv,
     next: () => step(1), prev: () => step(-1), wheel,
     get index() { return cur; }, get locked() { return locked; }, get narrow() { return narrow; },
     onFrame(fn) { frameHooks.add(fn); return () => frameHooks.delete(fn); },
     pause() { running = false; }, resume() { running = true; },
-    setTheme(name) { applyTheme(name); cases.forEach((k) => place(k, gsap.ticker.time)); camera.lookAt(look); renderer.render(scene, camera); },
+    setTheme(name) { applyTheme(name); cases.forEach((k) => place(k, clock)); camera.lookAt(look); renderer.render(scene, camera); },
     debug: { st, camera, scene, renderer, cases },
   };
 }

@@ -16,6 +16,17 @@ export function lazyImages(root = document) {
   scan(root.documentElement || root);
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(root.documentElement || root, { childList: true, subtree: true });
 }
+// Once the first view has everything it needs, the pictures further down are fetched quietly, nearest
+// first and two at a time, so a fast scroll never lands on an empty frame. Visitors on a slow or metered
+// connection only load what they scroll to.
+export const slowNet = (() => { const c = navigator.connection || {}; return !!c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.downlink > 0 && c.downlink < 1.5); })();
+export function loadAhead() {
+  if (slowNet) return;
+  const mid = scrollY + innerHeight / 2, at = (img) => { const r = img.getBoundingClientRect(); return Math.abs(r.top + scrollY + r.height / 2 - mid); };
+  const queue = [...document.querySelectorAll('img[data-src]')].map((img) => [at(img), img]).sort((a, b) => a[0] - b[0]);
+  const next = () => { const q = queue.shift(); if (!q) return; const img = q[1]; if (!img.dataset.src) { next(); return; } img.fetchPriority = 'low'; loadNow(img).then(next); };
+  next(); next();
+}
 export function openLazy() { open = true; [...waiting].forEach(start); }
 export function loadNow(img) {
   start(img);
