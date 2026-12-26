@@ -42,6 +42,9 @@ export const CHANNELS = [
   { tier: 1, name: 'Cordelva', slug: 'cordelva', url: 'https://ltd-2005.github.io/cordelva/', place: 'Puna Irel', kind: 'Instant coffee', tone: '#b5411d',
     blurb: 'Instant coffee frozen by mountain nights and dried by mountain sun. A 3D sachet tears open and tips its crystals into a cup as you scroll, and the forty seconds count up behind it.',
     shots: [1, 2, 3].map((k) => `shots/cordelva-${k}.webp`) },
+  { tier: 1, name: 'F\u00e5lla', slug: 'falla', url: 'https://ltd-2005.github.io/falla/', place: 'Kvarnholm, Sweden', kind: 'Clothing brand', tone: '#a32a20',
+    blurb: 'A Swedish clothing brand with six shops that mends what it sells for free. A 3D wool coat, a red down jacket and a ribbed beanie take turns as you scroll, and at the end a thread pulls loose and the hem opens.',
+    shots: [1, 2, 3].map((k) => `shots/falla-${k}.webp`) },
   { tier: 2, name: 'Saltline', slug: 'saltline', url: 'https://ltd-2005.github.io/saltline/', place: 'West Oakland, CA', kind: 'Recording studio', tone: '#e0542a',
     blurb: 'A recording and mastering studio in a 1924 spice mill. Type any letter to play the room, and ASCII art draws the microphones.',
     shots: [1, 2, 3].map((k) => `shots/saltline-${k}.webp`) },
@@ -60,12 +63,9 @@ export const CHANNELS = [
   { tier: 2, name: 'Chalamera', slug: 'chalamera', url: 'https://ltd-2005.github.io/chalamera/index.html', place: 'Engadin, Switzerland', kind: 'Mountain hotel', tone: '#c8452c',
     blurb: 'A 34-room hotel in a restored 1904 post house at 1,780 m. It opens with a stove-lit welcome and a gallery of the house, and a contour map draws the route up from Z\u00fcrich.',
     shots: [1, 2, 3].map((k) => `shots/chalamera-${k}.webp`) },
-  { tier: 2, name: '\u00cele S\u00e9r\u00e8ne', slug: 'ile-serene', url: 'https://ltd-2005.github.io/ile-serene/', place: 'Seychelles', kind: 'Island eco-resort', tone: '#3f4f26',
+  { tier: 3, name: '\u00cele S\u00e9r\u00e8ne', slug: 'ile-serene', url: 'https://ltd-2005.github.io/ile-serene/', place: 'Seychelles', kind: 'Island eco-resort', tone: '#3f4f26',
     blurb: 'Fourteen villas on a protected granite island, and your stay pays for the reef and the turtles. You walk through six habitats and can follow the field team.',
     shots: [1, 2, 3].map((k) => `shots/ile-serene-${k}.webp`) },
-  { tier: 2, name: 'F\u00e5lla', slug: 'falla', url: 'https://ltd-2005.github.io/falla/', place: 'Kvarnholm, Sweden', kind: 'Clothing brand', tone: '#a32a20',
-    blurb: 'A Swedish clothing brand with six shops that mends what it sells for free. A 3D wool coat, a red down jacket and a ribbed beanie take turns as you scroll, and at the end a thread pulls loose and the hem opens.',
-    shots: [1, 2, 3].map((k) => `shots/falla-${k}.webp`) },
   { tier: 3, name: 'Halvard Studio', slug: 'halvard-studio', url: 'https://ltd-2005.github.io/halvard-studio/', place: 'Copenhagen', kind: 'Architecture', tone: '#b99872',
     blurb: 'Architecture and interiors drawn by hand. Move across the house and the drawing shows through under a lens.',
     shots: [1, 2, 3].map((k) => `shots/halvard-studio-${k}.webp`) },
@@ -94,7 +94,7 @@ export const INLINE_SHOTS = INLINE_FROM.map((n) => {
 
 // the gallery: one best frame from each Featured site (shown first, and bigger) and then from five
 // Selected sites. [slug, shot number]. Frames are shown whole, never cropped.
-export const GALLERY = [['hillside-garage', 1], ['valcourt', 1], ['blumeberg', 2], ['sillnridge', 1], ['hojvind', 1], ['honk', 1], ['cordelva', 1], ['saltline', 1], ['rute', 1], ['elbtonwerk', 1], ['havenlicht', 1], ['rincon-74', 1]];
+export const GALLERY = [['hillside-garage', 1], ['valcourt', 1], ['blumeberg', 2], ['sillnridge', 1], ['hojvind', 1], ['honk', 1], ['cordelva', 1], ['falla', 1], ['saltline', 1], ['rute', 1], ['elbtonwerk', 1], ['havenlicht', 1], ['rincon-74', 1]];
 
 export const MARQUEE = ['Websites', 'Motion', 'WebGL', 'Interfaces', 'Kinetic type', 'Smooth scroll'];
 export const MARQUEE2 = ['Send a message', 'Something in mind?', 'Contact me'];
