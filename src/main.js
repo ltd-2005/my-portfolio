@@ -68,8 +68,8 @@ function goTo(id, instant = false) {
 $('[data-hero-back]').textContent = PROFILE.heroBack;
 $('[data-hero-front]').textContent = PROFILE.heroFront;
 $('[data-hello]').textContent = PROFILE.hello;
-$('[data-hello-name]').textContent = PROFILE.name;
-$('.hello').setAttribute('aria-label', `${PROFILE.hello} ${PROFILE.name}`);
+$('[data-hello-name]').textContent = `${PROFILE.name}.`;
+$('.hello').setAttribute('aria-label', `${PROFILE.hello} ${PROFILE.name}.`);
 const fillChars = new Map();
 richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' });
 fillChars.set($('.about__text'), richText($('.about__text'), ABOUT, { chars: true, cls: 'fc' }));

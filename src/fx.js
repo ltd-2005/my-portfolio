@@ -215,7 +215,7 @@ export function kinetic(el) {
     const rs = cs.map((c) => c.getBoundingClientRect());
     cs.forEach((c, i) => {
       const r = rs[i], d = Math.hypot(r.left + r.width / 2 - mx, r.top + r.height / 2 - my);
-      const target = Math.max(0, 1 - d / 260), v = vals[i];
+      const target = Math.max(0, 1 - d / 130), v = vals[i];
       v.w += (target - v.w) * 0.2; if (Math.abs(target - v.w) > 0.003) moving = true;
       c.style.fontVariationSettings = `'wght' ${(400 + v.w * 300).toFixed(0)}, 'wdth' ${(100 - v.w * 22).toFixed(1)}`;
     });
