@@ -185,9 +185,9 @@ canvas.px { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 
 /* contact */
 .contact { padding-block: 18vh 14vh; row-gap: 36px; }
-.contact__big { grid-column: 1 / -1; font-weight: 500; font-size: clamp(64px, 14vw, 230px); letter-spacing: -.055em; line-height: .9; transition: color .16s; justify-self: start; }
+.contact__big { grid-column: 1 / -1; font-weight: 500; font-size: clamp(32px, 7vw, 115px); letter-spacing: -.055em; line-height: .9; transition: color .16s; justify-self: center; }
 .contact__big:hover { color: var(--hi, var(--warm)); }
-.contact__links { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 28px; }
+.contact__links { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
 .contact__links a { transition: color .16s; } .contact__links a:hover { color: var(--hi, var(--warm)); }
 
 /* footer + end-of-page exit */
