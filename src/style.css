@@ -9,7 +9,7 @@
 :root {
   --grain: var(--grain-d, none); --stripe: rgba(237,233,227,.008); --glow: #15120f; --vig: rgba(0,0,0,.72);
   --bg: #0b0a09; --bg2: #141210; --ink: #ede9e3; --ink66: rgba(237,233,227,.66); --ink40: rgba(237,233,227,.4);
-  --line: rgba(237,233,227,.13); --accent: #8fa9e8; --warm: #ffb46b;
+  --line: rgba(237,233,227,.13); --mark: #7d4413; --accent: #8fa9e8; --warm: #ffb46b;
   --display: 'Instrument Serif', Georgia, serif; --text: 'Archivo Variable', system-ui, sans-serif; --dw: 400; --dls: -.012em;
   --sans: var(--text); --mono: var(--text);
   --m: clamp(16px, 2.8vw, 40px); --g: 20px; --cols: 12;
@@ -19,7 +19,7 @@
 html[data-theme='light'] {
   --grain: var(--grain-l, none); --stripe: rgba(22,19,15,.012); --glow: #f6f1e8; --vig: rgba(84,62,38,.2);
   --bg: #ebe5da; --bg2: #ddd5c7; --ink: #16130f; --ink66: rgba(22,19,15,.68); --ink40: rgba(22,19,15,.46);
-  --line: rgba(22,19,15,.15); --accent: #3b5cb4; --warm: #c45a1c;
+  --line: rgba(22,19,15,.15); --mark: #ffc67d; --accent: #3b5cb4; --warm: #c45a1c;
   color-scheme: light;
 }
 html[data-font='2'] { --display: 'Geist Variable', system-ui, sans-serif; --text: 'Geist Variable', system-ui, sans-serif; --dw: 500; --dls: -.05em; }
@@ -202,8 +202,38 @@ canvas.px { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .contact { padding-block: 18vh 14vh; row-gap: 36px; }
 .contact__big { grid-column: 1 / -1; font-weight: 500; font-size: clamp(32px, 7vw, 115px); letter-spacing: -.055em; line-height: .9; transition: color .16s; justify-self: center; }
 .contact__big:hover { color: var(--hi, var(--warm)); }
+.contact__say { grid-column: 1 / -1; justify-self: center; display: grid; gap: .7em; max-width: 27em; text-align: center;
+  font: var(--dw) clamp(21px, 2.5vw, 38px)/1.24 var(--display); letter-spacing: var(--dls); text-wrap: balance; }
+.contact__say p { margin: 0; }
+.contact__say b { color: var(--say, var(--hi)); font-weight: inherit; }
+.contact__find { grid-column: 1 / -1; justify-self: center; margin: clamp(0px, 2vh, 20px) 0 -14px; font: 500 clamp(20px, 1.9vw, 28px)/1 var(--text); letter-spacing: -.02em; }
 .contact__links { grid-column: 1 / -1; list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
-.contact__links a { transition: color .16s; } .contact__links a:hover { color: var(--hi, var(--warm)); }
+
+@media (max-width: 480px) { .contact__links { display: grid; grid-template-columns: auto auto; gap: 18px 36px; } }
+/* short windows: the whole invitation still fits on one screen */
+@media (max-height: 640px) { .contact { row-gap: 20px; } .contact__big { font-size: clamp(28px, min(7vw, 13vh), 115px); } .contact__say { font-size: clamp(16px, min(2.5vw, 4.4vh), 38px); max-width: 34em; } .contact__find { margin: 0 0 -8px; } }
+/* on the expanding card the words come up once the window has room for them, then the marker goes over the link */
+.contact.is-card > :is(.contact__say, .contact__find, .contact__links) { opacity: 0; transition: opacity .5s ease-out; }
+.contact.is-card.is-open > :is(.contact__say, .contact__find, .contact__links) { opacity: 1; }
+
+/* links: a marker stroke runs over the words from right to left on hover, and back out the way it came.
+   Its rough edge is a mask, so --mark can suit each background; the text colour stays readable on it. */
+.hl { position: relative; display: inline-block; isolation: isolate; white-space: nowrap; }
+.hl::before { content: ''; position: absolute; z-index: -1; inset: -.14em -.34em; background: var(--mark);
+  -webkit-mask: url('./assets/marker.svg') 0 0 / 100% 100% no-repeat; mask: url('./assets/marker.svg') 0 0 / 100% 100% no-repeat;
+  clip-path: inset(0 0 0 100%); transition: clip-path .35s cubic-bezier(.65, 0, .35, 1); }
+:is(a.hl, button .hl):hover::before, button:hover .hl::before, a.hl:focus-visible::before, button:focus-visible .hl::before { clip-path: inset(0); }
+/* the one phrase that is marked from the start; hovering marks it again. It sits in a sentence, so the stroke stays off the words around it */
+.hl.is-marked::before { inset: .02em -.1em; }
+.contact:not(.is-card) .hl.is-marked::before, .contact.is-open .hl.is-marked::before { clip-path: inset(0); transition: clip-path .7s cubic-bezier(.65, 0, .35, 1) .35s; }
+.contact .hl.is-marked:hover::before { animation: mark-again .45s cubic-bezier(.65, 0, .35, 1); }
+@keyframes mark-again { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .contact .hl.is-marked:hover::before { animation: none; } }
+
+/* a title's letter flickering (scramble.js): the wrong character stands exactly over the real one */
+.lw { white-space: nowrap; } .lt { display: inline-block; }
+.is-flick { position: relative; -webkit-text-fill-color: transparent; }
+.is-flick::after { content: attr(data-g); position: absolute; inset: 0 -1em; text-align: center; pointer-events: none; -webkit-text-fill-color: currentColor; }
 
 /* footer + end-of-page exit */
 
@@ -242,7 +272,8 @@ canvas.px { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 .sleeve__back:hover .hb > span, .sleeve__back:focus-visible .hb > span, a.hb:hover > span, a.hb:focus-visible > span { opacity: 0; }
 .sleeve__back:hover .hb::after, .sleeve__back:focus-visible .hb::after, a.hb:hover::after, a.hb:focus-visible::after { opacity: 1; }
 a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1; }
-.hb--u::after { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .32em; }
+.hb--u::after { padding-bottom: .3em; margin-bottom: -.3em; background: linear-gradient(currentColor, currentColor) 100% 100% / 0 1.5px no-repeat; transition: opacity .16s ease, background-size .35s cubic-bezier(.65, 0, .35, 1); }
+a.hb--u:hover::after, a.hb--u:focus-visible::after, a.hb--u[aria-current]::after { background-size: 100% 1.5px; }
 .nav a.hb:hover { color: var(--ink); }
 .sleeve__bar--bottom { border-top: 1px solid var(--line); }
 .sleeve__bar button { transition: color .16s; text-transform: inherit; letter-spacing: inherit; } .sleeve__bar button:hover { color: var(--accent); }
@@ -266,7 +297,7 @@ a.hb[aria-current] > span { opacity: 0; } a.hb[aria-current]::after { opacity: 1
 .pj__spec > div::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--ink40); transform: scaleX(var(--rule)); transform-origin: 0 50%; }
 .pj__spec > div:first-child::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ink); transform: scaleX(var(--rule)); transform-origin: 0 50%; }
 .pj__spec dt { color: var(--ink40); } .pj__spec dd { margin: 0; text-align: right; min-height: 1.3em; }
-.pj__spec a { color: var(--accent); transition: color .16s; } .pj__spec a:hover { color: var(--ink); }
+.pj__spec a { color: var(--accent); transition: color .16s; } .pj__spec a:hover, .pj__spec a:focus-visible { color: var(--ink); }
 .pj__about { grid-column: 8 / -1; display: grid; gap: 28px; align-content: start; }
 .pj__blurb { margin: 0; font-size: clamp(20px, 1.9vw, 28px); line-height: 1.25; letter-spacing: -.015em; font-weight: 500; }
 @media (max-width: 1024px) { .pj__spec, .pj__about { grid-column: 1 / -1; } }
@@ -461,7 +492,6 @@ html[data-theme='light'] .static__roll { background: linear-gradient(transparent
 .gal__card--end { display: grid; gap: 22px; justify-items: start; transition: color .16s; }
 .gal__all { font: 600 clamp(28px, 3.4vw, 48px)/1 var(--text); letter-spacing: -.03em; }
 .gal__arrow { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); transition: transform .6s cubic-bezier(.23, 1, .32, 1); }
-.gal__card--end:hover, .gal__card--end:focus-visible { color: var(--hi, var(--warm)); }
 .gal__card--end:hover .gal__arrow { transform: rotate(-90deg) translateX(10px); }
 .gal__card:focus-visible .gal__frame { transform: scale(1.06); }
 /* the cards open up on hover: the frame grows over its surroundings (captions stay put) */

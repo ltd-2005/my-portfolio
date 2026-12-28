@@ -60,7 +60,7 @@ export function createSleeve({ root, items, onClose, onChange, coverOf }) {
         <div><dt>Place</dt><dd data-v="${esc(c.place)}"></dd></div>
         <div><dt>Shelf</dt><dd data-v="${esc(TIERS[c.tier])}"></dd></div>
         <div><dt>Role</dt><dd data-v="Design and development"></dd></div>
-        <div><dt>Address</dt><dd>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" data-v="${esc(host)}"></a>` : '<span data-v="Coming"></span>'}</dd></div>
+        <div><dt>Address</dt><dd>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" class="hl" data-v="${esc(host)}"></a>` : '<span data-v="Coming"></span>'}</dd></div>
       </dl>
       <div class="pj__about">
         <p class="pj__blurb" data-blurb></p>

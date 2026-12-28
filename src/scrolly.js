@@ -121,15 +121,21 @@ export function steps(el, n = 8) {
 // ---------- expanding card: a small window on the contact page grows until it is the page ----------
 export function expandingCard(zone, card) {
   const words = card.querySelector('.contact__big');
-  let h = 0, mid = 0; // the window opens on the middle of the words; measured on refresh, not per frame
-  const measure = () => { h = card.clientHeight; mid = words.offsetTop + words.offsetHeight / 2; };
+  card.classList.add('is-card'); // the invitation waits until the window has opened far enough to show it whole
+  // the window opens in the middle of the screen with the words in it; as it grows they rise to their
+  // own place and leave room for the invitation. Measured on refresh, not per frame
+  const line = words.firstElementChild;
+  let h = 0, rise = 0;
+  const measure = () => { h = card.clientHeight; rise = h / 2 - (words.offsetTop + words.offsetHeight / 2); };
   const update = (st) => {
     const t = smooth(clamp(st.progress / 0.88)), k = 1 - t;
     // once the card is behind the nav, the nav takes the card's ink (its difference blend goes murky on orange)
     document.documentElement.classList.toggle('on-card', k < 0.05);
+    card.classList.toggle('is-open', k < 0.3);
+    line.style.transform = k ? `translateY(${(rise * k).toFixed(1)}px)` : '';
     if (k === 0) { card.style.clipPath = 'none'; return; }
     const w = innerWidth, cw = Math.min(w * 0.5, h * 0.36), ch = cw * 0.92; // a CD case's shape
-    card.style.clipPath = `inset(${((mid - ch / 2) * k).toFixed(1)}px ${((w - cw) / 2 * k).toFixed(1)}px ${((h - mid - ch / 2) * k).toFixed(1)}px round ${(8 * k).toFixed(1)}px)`;
+    card.style.clipPath = `inset(${((h - ch) / 2 * k).toFixed(1)}px ${((w - cw) / 2 * k).toFixed(1)}px round ${(8 * k).toFixed(1)}px)`;
   };
   ScrollTrigger.create({ trigger: zone, start: 'top top', end: 'bottom bottom', onUpdate: update, onRefresh: (st) => { measure(); update(st); } });
 }
