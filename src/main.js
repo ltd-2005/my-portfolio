@@ -78,7 +78,7 @@ $('[data-contact]').href = mail;
 $('.contact__say').innerHTML = PROFILE.invite.map((t) => `<p>${esc(t).replace('{next}', pad(CHANNELS.length + 1))
   .replace(/\[(.+?)\]/, (_, w) => `<a class="hl is-marked" href="${esc(mail)}">${w}</a>`).replace(/\*(.+?)\*/, '<b>$1</b>')}</p>`).join('');
 $('.contact__find').textContent = PROFILE.linksTitle;
-$('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a class="hl" href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
+$('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a class="hl" href="${esc(l.email ? mail : l.href)}"${l.decoy || l.email ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k"><span class="tag" data-scr>${esc(p.k)}</span></span></li>`).join('');
 // the index: one big centred serif row per site. A pill screenshot opens between two of the words on
 // hover (after the name when it is a single word); it starts pixelated and sharpens in a blink.
