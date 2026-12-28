@@ -8,7 +8,7 @@ import { createSleeve } from './sleeve.js';
 import { createScrollbar } from './scrollbar.js';
 import { createCursor } from './cursor.js';
 import { pickTier, startBake } from './tier.js';
-import { scrambleTo } from './scramble.js';
+import { scrambleTo, flickerTitles, letterSpans } from './scramble.js';
 import { createGallery } from './gallery.js';
 import { lazyImages, openLazy, loadAhead, slowNet, loadCover } from './lazy.js';
 import { pixelIn, grain, staticOverlay, fpsCounter, richText, sprinkle, createMarquee, kinetic, mouseParallax } from './fx.js';
@@ -73,7 +73,12 @@ $('.hello').setAttribute('aria-label', `${PROFILE.hello} ${PROFILE.name}.`);
 const fillChars = new Map();
 richText($('.statement__text'), STATEMENT, { chars: true, cls: 'fc' });
 fillChars.set($('.about__text'), richText($('.about__text'), ABOUT, { chars: true, cls: 'fc' }));
-$('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
+const mail = PROFILE.email ? `mailto:${PROFILE.email}` : '#contact';
+$('[data-contact]').href = mail;
+$('.contact__say').innerHTML = PROFILE.invite.map((t) => `<p>${esc(t).replace('{next}', pad(CHANNELS.length + 1))
+  .replace(/\[(.+?)\]/, (_, w) => `<a class="hl is-marked" href="${esc(mail)}">${w}</a>`).replace(/\*(.+?)\*/, '<b>$1</b>')}</p>`).join('');
+$('.contact__find').textContent = PROFILE.linksTitle;
+$('.contact__links').innerHTML = PROFILE.links.map((l) => `<li><a class="hl" href="${esc(l.href)}"${l.decoy ? '' : ' target="_blank" rel="noopener"'}>${esc(l.label)} ↗</a></li>`).join('');
 $('.principles__list').innerHTML = PRINCIPLES.map((p, i) => `<li><span class="n">${pad(i + 1)}</span><p class="t">${esc(p.t)}</p><span class="k"><span class="tag" data-scr>${esc(p.k)}</span></span></li>`).join('');
 // the index: one big centred serif row per site. A pill screenshot opens between two of the words on
 // hover (after the name when it is a single word); it starts pixelated and sharpens in a blink.
@@ -356,6 +361,8 @@ const gallery = createGallery($('#gallery'), {
 });
 
 kinetic($('.contact__big .m > span'));
+letterSpans($('.gal__title'));
+flickerTitles({ cover: $('.hero__canvas'), title: $('.hero__back') });
 mouseParallax(page);
 
 // the page's colours: paper by day, night in dark mode (the index is always night, in scrolly.css)

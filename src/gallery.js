@@ -26,7 +26,7 @@ export function createGallery(host, { items, reduce, onOpen, onAll }) {
           <span class="gal__frame" style="--ar:${it.w}/${it.h}"><img data-src="${esc(it.sm)}" data-srcset="${esc(it.sm)} 720w, ${esc(it.src)} ${it.w}w" sizes="(max-width: 700px) 90vw, ${it.feat ? 58 : 32}vw" alt="" width="${it.w}" height="${it.h}" decoding="async"></span>
           <span class="gal__cap"><b>${esc(it.name)}</b><span>${esc(it.kind)}</span></span>
         </button></li>`; }).join('')}
-      <li class="gal__item gal__item--end" style="--r:${END_ROW}"><button type="button" class="gal__card gal__card--end"><span class="gal__all">All the work</span>${ARROW}</button></li>
+      <li class="gal__item gal__item--end" style="--r:${END_ROW}"><button type="button" class="gal__card gal__card--end"><span class="gal__all"><span class="hl">All the work</span></span>${ARROW}</button></li>
     </ul>`;
   const $ = (s) => host.querySelector(s), $$ = (s) => [...host.querySelectorAll(s)];
   $$('.gal__card:not(.gal__card--end)').forEach((b, k) => b.addEventListener('click', () => onOpen(items[k].i)));

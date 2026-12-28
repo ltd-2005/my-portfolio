@@ -28,8 +28,8 @@ html[data-theme='dark'] .steps__warm { background: #ffb46b; }
 .cardzone { position: relative; height: 230vh; }
 .cardzone__end { position: absolute; bottom: 0; left: 0; width: 1px; height: 100vh; pointer-events: none; }
 .cardzone .contact { position: sticky; top: 0; height: 100vh; padding-block: 0; align-content: center; background: #a94c17; color: var(--ink);
-  --ink: #fbf6ee; --hi: #16130f; --warm: #16130f; will-change: clip-path; }
-html[data-theme='dark'] .cardzone .contact { background: #ffb46b; --ink: #16130f; --hi: #8a3208; }
+  --ink: #fbf6ee; --hi: #16130f; --warm: #16130f; --mark: #5a2207; --say: #ffd08f; will-change: clip-path; }
+html[data-theme='dark'] .cardzone .contact { background: #ffb46b; --ink: #16130f; --hi: #8a3208; --mark: #fff1da; --say: #8a3208; }
 html.on-card .nav { mix-blend-mode: normal; color: #fbf6ee; --ink: #fbf6ee; --accent: #fbf6ee; }
 html[data-theme='dark'].on-card .nav { color: #16130f; --ink: #16130f; --accent: #16130f; }
 

@@ -6,6 +6,8 @@ This is my design portfolio. It is one page. It opens on a shelf of CD jewel cas
 
 Twenty sites sit on the shelf, in three groups. Hillside Garage, Valcourt, Blumeberg, Sill & Ridge, Højvind, Honk, Cordelva and Fålla are the ones I'd show first. Saltline, Rute, Elbtonwerk, Havenlicht, Rincón 74 and Chalamera come next, then Île Sérène, Halvard Studio, Hollowmere, Lampblack, Seien and Saintebrume. Below the shelf come a short about, the full work list, how I work and contact details. Shelf, About and Contact in the top bar scroll to each part.
 
+Run the mouse over a headline and the letter under it flickers through a few wrong characters before it settles. Links get a marker stroke that runs over them from right to left.
+
 ## Browsing
 
 The shelf loops, so it never runs out. Use the arrow keys, the Prev and Next buttons, drag or swipe sideways, or click a case to move along it (the wheel scrolls the page), and press Enter or click the front case to open it. On a project page the arrow keys move to the next or previous site and Esc puts the case back. Each project has its own link (`#cd-3`, for example), so you can send someone straight to one.
@@ -29,7 +31,7 @@ npm run dev
 
 ## Finding your way around
 
-All the copy and the site list are in `src/data.js`. To add a site, give it an entry there with its group, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg`. The first becomes the booklet cover and the second the disc label. Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
+All the copy and the site list are in `src/data.js`. The contact invitation is there too (`PROFILE.invite`), and so is `PROFILE.email`, the address "Say hello" and "Write to me" open. To add a site, give it an entry there with its group, then drop three screenshots into `shots-src/` as `<slug>-1.jpg`, `<slug>-2.jpg` and `<slug>-3.jpg`. The first becomes the booklet cover and the second the disc label. Running `node scripts/shots.mjs` turns them into the WebP files the page uses.
 
 The shelf and the cases are in `src/cds.js` and the project page is `src/sleeve.js`. `src/main.js` ties them together and handles scrolling, reveals, the marquee and the work list. `node scripts/shelf-shots.mjs <url> <prefix>` takes screenshots of the shelf, an opened case and the way back, which helps when checking a change.
 
