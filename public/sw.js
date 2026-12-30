@@ -3,7 +3,7 @@
 // the site shows as soon as it is published.
 //  - assets/: file names carry a hash of their content, so a kept copy can never be out of date
 //  - shots/: served from the copy at once; a copy older than a day is refreshed in the background
-const CACHE = 'my-portfolio-v1', DAY = 864e5, MOST = 160;
+const CACHE = 'my-portfolio-v2', DAY = 864e5, MOST = 160;
 const base = new URL('./', self.location).pathname;
 
 self.addEventListener('install', () => self.skipWaiting());
