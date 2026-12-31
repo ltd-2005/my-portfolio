@@ -8,7 +8,7 @@ export const PROFILE = {
   heroFront: 'WORKS',                // word in front of the shelf (lower right)
   town: 'Hà Nội',                    // PLACEHOLDER
   tz: 'Asia/Ho_Chi_Minh',
-  email: 'luongtiendat250405@gmail.com', // the address "Say hello", "Write to me" and Email open; empty = they lead nowhere
+  email: 'luongtiendat.contact@gmail.com', // the address "Say hello", "Write to me" and Email open; empty = they lead nowhere
   // the invitation under "Say hello": [link] opens the address above, *bold*, {next} is the next free number on the shelf
   invite: [
     'Got a brief, a rough sketch or only a hunch? [Write to me] and tell me how it should feel.',
@@ -16,10 +16,9 @@ export const PROFILE = {
   ],
   linksTitle: 'Find me here',
   links: [
+    { label: 'Instagram', href: 'https://www.instagram.com/ltd.25.04.2005/' },
     { label: 'GitHub', href: 'https://github.com/ltd-2005' },
     { label: 'Email', email: true },
-    { label: 'LinkedIn', href: '#contact', decoy: true },   // PLACEHOLDER decoy
-    { label: 'Instagram', href: '#contact', decoy: true },  // PLACEHOLDER decoy
   ],
 };
 
